@@ -10,6 +10,7 @@ from modules.bioai_report.pdf_renderer.greeting_cards import (
     build_card_html,
     is_card_payload,
     normalize_card_type,
+    render_card_png,
     validate_card_payload,
 )
 
@@ -88,6 +89,10 @@ def test_message_keeps_typed_line_breaks():
 def test_is_card_payload():
     assert is_card_payload(validate_card_payload(SAMPLE))
     assert not is_card_payload({"patient": {"name": "X"}})
+
+
+def test_render_card_png_is_exported():
+    assert callable(render_card_png)
 
 
 def test_accepts_name_sender_pdf_aliases():

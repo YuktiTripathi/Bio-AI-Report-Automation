@@ -19,7 +19,7 @@ API:
     POST /api/reports/regenerate   JSON body with slug + BioReport → same response, overwrites slug
     POST /api/cards                greeting-card JSON → { slug, url, card_type, receiver, sender }
     POST /api/cards/regenerate     slug + greeting-card JSON → same url, overwrites slug
-    GET  /r/{slug}             application/pdf (inline)
+    GET  /r/{slug}             PDF (reports) or PNG (greeting cards), inline
     GET  /r/{slug}?dl=1        force download
     GET  /                     status page
 
@@ -53,18 +53,22 @@ from modules.bioai_report.pdf_renderer.exceptions import (  # noqa: E402
 from modules.bioai_report.pdf_renderer.report_store import (  # noqa: E402
     archive_report_if_exists,
     extract_internal_record_id,
+    image_dir,
+    image_exists,
+    load_report_image,
     load_report_json,
     load_report_pdf,
     pdf_dir,
     pdf_exists,
     sanitize_id,
+    save_report_image,
     save_report_json,
     save_report_pdf,
     store_dir,
 )
 from modules.bioai_report.pdf_renderer.greeting_cards import (  # noqa: E402
     is_card_payload,
-    render_card_pdf,
+    render_card_png,
 )
 from modules.bioai_report.pdf_renderer.service import PdfRenderService  # noqa: E402
 from modules.bioai_report.pdf_renderer.view_model import resolve_gender_variant  # noqa: E402
@@ -105,9 +109,10 @@ def _public_url(slug: str) -> str:
     return f"{PUBLIC_BASE}/r/{quote(slug)}"
 
 
-def _safe_filename(name: str, *, prefix: str = "BIO-AI-report") -> str:
+def _safe_filename(name: str, *, prefix: str = "BIO-AI-report", ext: str = "pdf") -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", (name or "report").strip()) or "report"
-    return f"{prefix}-{cleaned}.pdf"
+    suffix = ext.lstrip(".") or "pdf"
+    return f"{prefix}-{cleaned}.{suffix}"
 
 
 def _patient_bits(payload: dict) -> tuple[str, str]:
@@ -139,10 +144,10 @@ def _register_report(payload: dict, *, slug: str | None = None) -> dict:
 
 
 def _register_card(payload: dict, *, slug: str | None = None) -> dict:
-    """Validate greeting-card JSON, render PDF, persist, return API response."""
-    card, pdf_bytes = render_card_pdf(payload)
+    """Validate greeting-card JSON, render PNG, persist, return API response."""
+    card, png_bytes = render_card_png(payload)
     public_slug = save_report_json(card, slug=slug)
-    save_report_pdf(public_slug, pdf_bytes)
+    save_report_image(public_slug, png_bytes)
     return {
         "slug": public_slug,
         "url": _public_url(public_slug),
@@ -151,7 +156,7 @@ def _register_card(payload: dict, *, slug: str | None = None) -> dict:
         "sender": card["sender_name"],
         "occasion": card["occasion"],
         "note": (
-            "Permanent secret link. Greeting-card PDF stored once; "
+            "Permanent secret link. Greeting-card PNG stored once; "
             "public path uses slug only."
         ),
     }
@@ -194,7 +199,7 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
         match = _SLUG_RE.match(parsed.path)
         if match:
             force_dl = (parse_qs(parsed.query).get("dl") or ["0"])[0] in {"1", "true", "yes"}
-            return self._serve_pdf(match.group(1), force_download=force_dl)
+            return self._serve_artifact(match.group(1), force_download=force_dl)
         self.send_error(404, "Not found")
 
     def do_POST(self) -> None:  # noqa: N802
@@ -263,7 +268,7 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
   <li><code>POST {PUBLIC_BASE}/api/cards</code> — greeting-card JSON → <code>url</code></li>
   <li><code>POST {PUBLIC_BASE}/api/cards/regenerate</code> — slug + greeting-card JSON → same <code>url</code></li>
   <li>CORS origin: <code>https://api.supershyft.com</code></li>
-  <li><code>GET {PUBLIC_BASE}/r/&lt;slug&gt;</code> — view stored PDF</li>
+  <li><code>GET {PUBLIC_BASE}/r/&lt;slug&gt;</code> — view stored PDF (reports) or PNG (cards)</li>
   <li><code>GET …/r/&lt;slug&gt;?dl=1</code> — force download</li>
 </ul>
 </body></html>"""
@@ -274,14 +279,43 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def _serve_pdf(self, slug: str, *, force_download: bool) -> None:
+    def _serve_artifact(self, slug: str, *, force_download: bool) -> None:
+        payload = load_report_json(slug) or {}
+        if is_card_payload(payload) or (image_exists(slug) and not pdf_exists(slug)):
+            return self._serve_image(slug, payload, force_download=force_download)
+        return self._serve_pdf(slug, payload, force_download=force_download)
+
+    def _serve_image(self, slug: str, payload: dict, *, force_download: bool) -> None:
+        png_bytes = load_report_image(slug)
+        if png_bytes is None:
+            if not image_exists(slug) and not payload:
+                return self._text(404, "Unknown report")
+            return self._text(404, "PNG missing for card")
+
+        filename = _safe_filename(
+            payload.get("receiver_name") or "card",
+            prefix=f"{payload.get('card_type') or 'greeting'}-card",
+            ext="png",
+        )
+        disposition = "attachment" if force_download else "inline"
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header(
+            "Content-Disposition",
+            f'{disposition}; filename="{filename}"; filename*=UTF-8\'\'{quote(filename)}',
+        )
+        self.send_header("Content-Length", str(len(png_bytes)))
+        self.send_header("Cache-Control", "private, max-age=86400")
+        self.end_headers()
+        self.wfile.write(png_bytes)
+
+    def _serve_pdf(self, slug: str, payload: dict, *, force_download: bool) -> None:
         pdf_bytes = load_report_pdf(slug)
         if pdf_bytes is None:
-            if not pdf_exists(slug) and not load_report_json(slug):
+            if not pdf_exists(slug) and not payload:
                 return self._text(404, "Unknown report")
             return self._text(404, "PDF missing for report")
 
-        payload = load_report_json(slug) or {}
         if is_card_payload(payload):
             filename = _safe_filename(
                 payload.get("receiver_name") or "card",
@@ -325,6 +359,7 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
 def main() -> int:
     print(f"JSON store:  {store_dir()}")
     print(f"PDF store:   {pdf_dir()}")
+    print(f"Image store: {image_dir()}")
     print(f"Public base: {PUBLIC_BASE}")
     print(f"CORS allow:  {', '.join(_CORS_ORIGINS) or '(none)'}")
     print(f"Listening:   http://{HOST}:{PORT}/")

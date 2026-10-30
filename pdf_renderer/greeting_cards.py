@@ -405,3 +405,19 @@ def render_card_pdf(payload: dict[str, Any]) -> tuple[dict[str, str], bytes]:
         html_to_pdf_bytes(html_doc, width=CARD_PAGE_WIDTH, height=CARD_PAGE_HEIGHT)
     )
     return card, pdf_bytes
+
+
+def render_card_png(payload: dict[str, Any]) -> tuple[dict[str, str], bytes]:
+    """Validate card JSON and return (normalized payload, PNG bytes)."""
+    from modules.bioai_report.pdf_renderer.service import html_to_png_bytes
+
+    card = validate_card_payload(payload)
+    html_doc = build_card_html(card)
+    png_bytes = asyncio.run(
+        html_to_png_bytes(
+            html_doc,
+            width_px=_PAGE_CSS_WIDTH,
+            height_px=_PAGE_CSS_HEIGHT,
+        )
+    )
+    return card, png_bytes

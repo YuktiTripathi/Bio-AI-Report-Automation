@@ -84,6 +84,53 @@ async def html_to_pdf_bytes(
         html_path.unlink(missing_ok=True)
 
 
+async def html_to_png_bytes(
+    html: str,
+    *,
+    width_px: int = 720,
+    height_px: int = 480,
+    scale: float = 2,
+) -> bytes:
+    """Render HTML to a PNG screenshot (used for greeting cards)."""
+    try:
+        from playwright.async_api import async_playwright
+    except ImportError as exc:
+        raise PdfRenderDependencyError(
+            "Playwright is required for image generation. "
+            "Install with: pip install playwright && playwright install chromium"
+        ) from exc
+
+    import tempfile
+
+    with tempfile.NamedTemporaryFile(
+        mode="w",
+        suffix=".html",
+        encoding="utf-8",
+        delete=False,
+    ) as tmp:
+        tmp.write(html)
+        html_path = Path(tmp.name)
+
+    try:
+        async with async_playwright() as playwright:
+            browser = await playwright.chromium.launch()
+            try:
+                page = await browser.new_page(
+                    viewport={"width": width_px, "height": height_px},
+                    device_scale_factor=scale,
+                )
+                await page.goto(html_path.resolve().as_uri(), wait_until="networkidle")
+                try:
+                    await page.evaluate("() => document.fonts && document.fonts.ready")
+                except Exception:  # noqa: BLE001
+                    pass
+                return await page.screenshot(type="png", full_page=False)
+            finally:
+                await browser.close()
+    finally:
+        html_path.unlink(missing_ok=True)
+
+
 class PdfRenderService:
     """Assemble HTML from BioReport and render PDF bytes."""
 

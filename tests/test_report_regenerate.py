@@ -11,10 +11,13 @@ import pytest
 from modules.bioai_report.pdf_renderer.report_store import (
     archive_report_if_exists,
     exists,
+    image_exists,
+    load_report_image,
     load_report_json,
     load_report_pdf,
     pdf_exists,
     report_exists,
+    save_report_image,
     save_report_json,
     save_report_pdf,
 )
@@ -29,11 +32,13 @@ RESPONSE_KEYS = {"slug", "url", "record_id", "patient", "variant", "note"}
 def isolated_store(tmp_path, monkeypatch):
     store = tmp_path / "bioreports"
     pdfs = tmp_path / "pdfs"
+    images = tmp_path / "images"
     archive = tmp_path / "archive"
     monkeypatch.setenv("BIOAI_REPORT_STORE", str(store))
     monkeypatch.setenv("BIOAI_PDF_STORE", str(pdfs))
+    monkeypatch.setenv("BIOAI_IMAGE_STORE", str(images))
     monkeypatch.setenv("BIOAI_ARCHIVE_DIR", str(archive))
-    return {"store": store, "pdfs": pdfs, "archive": archive}
+    return {"store": store, "pdfs": pdfs, "images": images, "archive": archive}
 
 
 @pytest.fixture
@@ -105,6 +110,28 @@ def test_regenerate_response_keys():
         "variant",
         "note",
     }
+
+
+def test_archive_card_moves_json_and_image(isolated_store):
+    slug = "gift-card-slug"
+    save_report_json(
+        {
+            "kind": "greeting_card",
+            "card_type": "gift",
+            "receiver_name": "Rohan",
+        },
+        slug=slug,
+    )
+    save_report_image(slug, b"\x89PNG card")
+    assert report_exists(slug)
+    assert image_exists(slug)
+
+    archive_path = archive_report_if_exists(slug)
+    assert archive_path is not None
+    assert (archive_path / "card.png").read_bytes() == b"\x89PNG card"
+    assert not exists(slug)
+    assert not image_exists(slug)
+    assert load_report_image(slug) is None
 
 
 def test_slug_stripped_from_stored_json(isolated_store, user1_payload):

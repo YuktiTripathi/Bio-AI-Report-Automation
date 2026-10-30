@@ -1,4 +1,4 @@
-"""Persist BioReport JSON and PDF under a secret public slug.
+"""Persist BioReport JSON, PDF, and greeting-card PNG under a secret public slug.
 
 Public URLs use a random slug (not the MetSights record_id):
   https://bio-ai-reports.example/r/{slug}
@@ -6,6 +6,7 @@ Public URLs use a random slug (not the MetSights record_id):
 Files on disk:
   storage/bioreports/{slug}.json
   storage/pdfs/{slug}.pdf
+  storage/images/{slug}.png
 
 Internal record_id stays inside the JSON for your own tracking.
 """
@@ -24,6 +25,7 @@ from typing import Any
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STORE_DIR = _REPO_ROOT / "storage" / "bioreports"
 DEFAULT_PDF_DIR = _REPO_ROOT / "storage" / "pdfs"
+DEFAULT_IMAGE_DIR = _REPO_ROOT / "storage" / "images"
 DEFAULT_ARCHIVE_DIR = _REPO_ROOT / "storage" / "archive"
 
 # URL-safe chars only (matches /r/{slug} route)
@@ -63,7 +65,7 @@ def new_public_slug() -> str:
     for _ in range(8):
         slug = secrets.token_urlsafe(_SLUG_BYTES)
         slug = sanitize_id(slug)
-        if slug and not exists(slug) and not pdf_exists(slug):
+        if slug and not exists(slug) and not pdf_exists(slug) and not image_exists(slug):
             return slug
     return sanitize_id(secrets.token_urlsafe(_SLUG_BYTES + 8))
 
@@ -88,6 +90,20 @@ def json_path(slug: str) -> Path:
 
 def pdf_path(slug: str) -> Path:
     return pdf_dir() / f"{sanitize_id(slug)}.pdf"
+
+
+def image_dir() -> Path:
+    override = os.environ.get("BIOAI_IMAGE_STORE")
+    if override:
+        path = Path(override)
+    else:
+        path = DEFAULT_IMAGE_DIR
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def image_path(slug: str) -> Path:
+    return image_dir() / f"{sanitize_id(slug)}.png"
 
 
 def save_report_json(payload: dict[str, Any], *, slug: str | None = None) -> str:
@@ -123,20 +139,39 @@ def pdf_exists(slug: str) -> bool:
     return pdf_path(slug).is_file()
 
 
+def save_report_image(slug: str, image_bytes: bytes) -> Path:
+    path = image_path(slug)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(image_bytes)
+    return path
+
+
+def load_report_image(slug: str) -> bytes | None:
+    path = image_path(slug)
+    if not path.is_file():
+        return None
+    return path.read_bytes()
+
+
+def image_exists(slug: str) -> bool:
+    return image_path(slug).is_file()
+
+
 def exists(slug: str) -> bool:
     return json_path(slug).is_file()
 
 
 def report_exists(slug: str) -> bool:
-    return exists(slug) or pdf_exists(slug)
+    return exists(slug) or pdf_exists(slug) or image_exists(slug)
 
 
 def archive_report_if_exists(slug: str) -> Path | None:
-    """Move existing JSON/PDF for slug into storage/archive/{slug}/{timestamp}/."""
+    """Move existing JSON/PDF/PNG for slug into storage/archive/{slug}/{timestamp}/."""
     public_slug = sanitize_id(slug)
     json_src = json_path(public_slug)
     pdf_src = pdf_path(public_slug)
-    if not json_src.is_file() and not pdf_src.is_file():
+    image_src = image_path(public_slug)
+    if not json_src.is_file() and not pdf_src.is_file() and not image_src.is_file():
         return None
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
@@ -147,6 +182,8 @@ def archive_report_if_exists(slug: str) -> Path | None:
         json_src.replace(dest_dir / "report.json")
     if pdf_src.is_file():
         pdf_src.replace(dest_dir / "report.pdf")
+    if image_src.is_file():
+        image_src.replace(dest_dir / "card.png")
     return dest_dir
 
 
