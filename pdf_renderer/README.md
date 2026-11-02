@@ -85,8 +85,10 @@ A `cancer` object inserts Cancer Screening Overview (Figma 747:5630) after the
 allergy pages (or after the combined divider if there is no allergy). Detailed
 Cancer Screening follows: female 747:5865 or male 741:881, with marker cards
 from `cancer.markers` (gender-specific Figma defaults when omitted). Female
-reports then add Breast (747:6246), Ovarian (747:6035), and Pancreatic
-(747:6162) Cancer Screening pages from `cancer.details` (Figma female panels
-when omitted).
+reports then add Breast (747:6246), Ovarian (747:6035), Pancreatic (747:6162),
+and Colorectal (747:6326) Cancer Screening pages from `cancer.details`, plus
+AFP / Alpha-Fetoprotein (747:6656). Male reports add Prostate (741:213),
+Pancreatic (747:6492), Colorectal (747:6576), and AFP (747:6406). Figma
+panels are used when `cancer.details` is omitted.
 `sensitivities` (or `items`) drives the allergy overview table; omit `allergy`
 to skip allergy content pages.

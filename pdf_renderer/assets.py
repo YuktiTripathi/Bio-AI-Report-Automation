@@ -436,6 +436,26 @@ def allergy_cancer_asset_urls(*, for_http: bool = False) -> dict[str, str]:
             "cancer/followup",
             "labs.svg",
         ),
+        "cd_icon_stool": resolve(
+            Path(pdf_config.STATIC_DIR) / "assets" / "cancer" / "followup",
+            "cancer/followup",
+            "stool.svg",
+        ),
+        "cd_icon_mri": resolve(
+            Path(pdf_config.STATIC_DIR) / "assets" / "cancer" / "followup",
+            "cancer/followup",
+            "mri.svg",
+        ),
+        "cd_title_line_colorectal": resolve(
+            Path(pdf_config.STATIC_DIR) / "assets" / "cancer",
+            "cancer",
+            "title_line_colorectal.svg",
+        ),
+        "cd_title_line_afp": resolve(
+            Path(pdf_config.STATIC_DIR) / "assets" / "cancer",
+            "cancer",
+            "title_line_afp.svg",
+        ),
         "ao_title_line": resolve(overview_dir, "allergy", "title_line.svg"),
         "ab_title_line": resolve(overview_dir, "allergy", "title_line_breakdown.svg"),
         "ai_title_line": resolve(overview_dir, "allergy", "title_line_insights.svg"),

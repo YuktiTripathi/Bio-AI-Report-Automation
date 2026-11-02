@@ -1,4 +1,4 @@
-{# Cancer condition page — female Breast Screening Figma 747:6246; values from cancer.details #}
+{# Cancer condition pages — F 747:6246 / 747:6035 / 747:6162 / 747:6326 / 747:6656; M 741:213 / 747:6492 / 747:6576 / 747:6406 #}
 <section
   class="page cd-figma cd-figma--{{ page.detail_id }}"
   data-template="CancerDetail"
@@ -6,7 +6,7 @@
   data-node-id="{{ page.node_id }}"
 >
   <h1 class="cd-figma__title">{{ page.title }}</h1>
-  <img class="cd-figma__title-line" src="{{ assets.cd_title_line }}" alt="" aria-hidden="true" />
+  <img class="cd-figma__title-line" src="{{ assets.get('cd_title_line_' ~ page.detail_id, assets.cd_title_line) }}" alt="" aria-hidden="true" />
 
   <article class="cd-figma__what">
     <h2 class="cd-figma__h2" data-slot="cancer.what_title">{{ page.what_title }}</h2>

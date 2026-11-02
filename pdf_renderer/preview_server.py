@@ -154,6 +154,12 @@ class PreviewHandler(SimpleHTTPRequestHandler):
           <a href="/preview?page=747:6246&fixture=cancer&gender=female">Breast Screening (F)</a>
           <a href="/preview?page=747:6035&fixture=cancer&gender=female">Ovarian Screening (F)</a>
           <a href="/preview?page=747:6162&fixture=cancer&gender=female">Pancreatic Screening (F)</a>
+          <a href="/preview?page=747:6326&fixture=cancer&gender=female">Colorectal Screening (F)</a>
+          <a href="/preview?page=741:213&fixture=cancer&gender=male">Prostate Screening (M)</a>
+          <a href="/preview?page=747:6492&fixture=cancer&gender=male">Pancreatic Screening (M)</a>
+          <a href="/preview?page=747:6576&fixture=cancer&gender=male">Colorectal Screening (M)</a>
+          <a href="/preview?page=747:6656&fixture=cancer&gender=female">AFP Screening (F)</a>
+          <a href="/preview?page=747:6406&fixture=cancer&gender=male">AFP Screening (M)</a>
           <a href="/preview?page=1&fixture={fixture}&gender=male">Male</a>
           <a href="/preview?page=1&fixture={fixture}&gender=female">Female</a>
           <a href="/preview?page=all&fixture={fixture}">All pages</a>

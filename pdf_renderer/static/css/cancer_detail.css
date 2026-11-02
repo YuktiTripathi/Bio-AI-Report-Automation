@@ -287,6 +287,57 @@
   flex-wrap: wrap;
 }
 
+.cd-figma--colorectal .cd-figma__title-line {
+  left: 352px;
+  width: 205px;
+}
+
+.cd-figma--colorectal .cd-figma__insights {
+  top: 218px;
+  height: 152px;
+}
+
+.cd-figma--colorectal .cd-figma__influences {
+  top: 387px;
+  height: 144px;
+}
+
+.cd-figma--colorectal .cd-figma__chips {
+  flex-wrap: wrap;
+}
+
+.cd-figma--prostate .cd-figma__insights {
+  height: 141px;
+}
+
+.cd-figma--prostate .cd-figma__influences {
+  top: 385px;
+  height: 145px;
+}
+
+.cd-figma--prostate .cd-figma__chips {
+  flex-wrap: wrap;
+}
+
+.cd-figma--afp .cd-figma__title-line {
+  left: 430px;
+  width: 127px;
+}
+
+.cd-figma--afp .cd-figma__insights {
+  top: 215px;
+  height: 159px;
+}
+
+.cd-figma--afp .cd-figma__influences {
+  top: 387px;
+  height: 144px;
+}
+
+.cd-figma--afp .cd-figma__chips {
+  flex-wrap: wrap;
+}
+
 body.preview-mode .cd-figma {
   box-shadow: 0 0 0 1px #eee;
 }

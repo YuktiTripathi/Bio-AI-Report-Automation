@@ -1730,20 +1730,241 @@ _DEFAULT_PANCREATIC_DETAIL: dict[str, Any] = {
         },
     ],
 }
+_DEFAULT_COLORECTAL_DETAIL: dict[str, Any] = {
+    "id": "colorectal",
+    "title": "Colorectal Cancer Screening",
+    "what_title": "What is Colorectal cancer?",
+    "what_text": (
+        "A malignant disease that begins in the colon or rectum when abnormal cells "
+        "grow uncontrollably, forming tumors that can invade surrounding tissues "
+        "and spread to other parts of the body."
+    ),
+    "insights_title": "Actionable Insights for your health",
+    "insights": [
+        "Choose a fibre-rich diet with vegetables, fruits, whole grains and legumes.",
+        "Limit processed food, red meats and avoid smoking.",
+        (
+            "Discuss persistent changes in bowel habits, blood in stool, abdominal "
+            "discomfort or unexplained weight loss with a healthcare professional."
+        ),
+    ],
+    "influences_title": "What may influence Colorectal Cancer?",
+    "influences": [
+        "Digestive Conditions",
+        "Smoking",
+        "Inflammation or Infection",
+        "Liver Conditions",
+    ],
+    "followup_title": "Recommended Follow-up",
+    "followup": [
+        {
+            "id": "gi",
+            "title": "GI Follow-up",
+            "body": "Review symptoms & medical history",
+            "icon": "oncology",
+        },
+        {
+            "id": "stool",
+            "title": "Stool Testing",
+            "body": "FIT or other stool tests if advised",
+            "icon": "stool",
+        },
+        {
+            "id": "clinical",
+            "title": "Clinical Evaluation",
+            "body": "Abdominal & general examination",
+            "icon": "clinic",
+        },
+        {
+            "id": "colonoscopy",
+            "title": "Colonoscopy",
+            "body": "Direct examination of the colon",
+            "icon": "diagnosis",
+        },
+        {
+            "id": "tests",
+            "title": "Additional Tests",
+            "body": "Biopsy or Imaging if needed",
+            "icon": "labs",
+        },
+    ],
+}
+_DEFAULT_PROSTATE_DETAIL: dict[str, Any] = {
+    "id": "prostate",
+    "title": "Prostate Cancer Screening",
+    "what_title": "What is Prostate cancer?",
+    "what_text": (
+        "It is a disease in which abnormal cells in the breast grow uncontrollably "
+        "and form a malignant tumor. These cancer cells can invade nearby tissues "
+        "and, in some cases, spread to other parts of the body through the blood."
+    ),
+    "insights_title": "Actionable Insights for your health",
+    "insights": [
+        "Maintain a healthy weight and stay physically active.",
+        "Choose a balanced diet rich in vegetables, fruits and whole grains.",
+        (
+            "Discuss urinary changes, pelvic discomfort or other persistent symptoms "
+            "with a healthcare professional."
+        ),
+    ],
+    "influences_title": "What may influence Prostate Cancer?",
+    "influences": [
+        "Benign Prostate Enlargement",
+        "Prostatitis",
+        "Urinary Tract Infection",
+        "Recent Prostate Procedures",
+    ],
+    "followup_title": "Recommended Follow-up",
+    "followup": [
+        {
+            "id": "urology",
+            "title": "Urology Follow-up",
+            "body": "Review symptoms & medical history",
+            "icon": "oncology",
+        },
+        {
+            "id": "psa",
+            "title": "PSA Review",
+            "body": "Assess PSA level and trends",
+            "icon": "mri",
+        },
+        {
+            "id": "exam",
+            "title": "Prostate Exam",
+            "body": "Clinical prostate evaluation",
+            "icon": "clinic",
+        },
+        {
+            "id": "prostate_imaging",
+            "title": "Prostate Imaging",
+            "body": "MRI if needed",
+            "icon": "diagnosis",
+        },
+        {
+            "id": "tests",
+            "title": "Additional Tests",
+            "body": "Biopsy or further tests if needed",
+            "icon": "labs",
+        },
+    ],
+}
+_DEFAULT_AFP_DETAIL: dict[str, Any] = {
+    "id": "afp",
+    "title": "Alpha-Fetoprotein Cancer Screening",
+    "what_title": "What is AFP cancer?",
+    "what_text": (
+        "AFP (Alpha-Fetoprotein) is a protein produced primarily by the liver. "
+        "Elevated AFP levels can be associated with hepatocellular carcinoma "
+        "(liver cancer) and other liver conditions, but AFP alone does not "
+        "diagnose cancer."
+    ),
+    "insights_title": "Actionable Insights for your health",
+    "insights": [
+        (
+            "Maintain a balanced diet rich in vegetables, fruits and whole grains "
+            "with a healthy weight."
+        ),
+        "Avoid unnecessary exposure to substances that can affect liver health.",
+        (
+            "Follow recommended screening if you have chronic liver disease or "
+            "other risk factors."
+        ),
+    ],
+    "influences_title": "What may influence AFP Cancer?",
+    "influences": [
+        "Liver Inflammation",
+        "Chronic Liver Disease",
+        "Cirrhosis",
+        "Hepatitis",
+    ],
+    "followup_title": "Recommended Follow-up",
+    "followup": [
+        {
+            "id": "liver_followup",
+            "title": "Liver Follow-up",
+            "body": "Review symptoms & medical history",
+            "icon": "oncology",
+        },
+        {
+            "id": "lft",
+            "title": "Liver Function Tests",
+            "body": "Assess overall liver health",
+            "icon": "mri",
+        },
+        {
+            "id": "ultrasound",
+            "title": "Liver Ultrasound",
+            "body": "Evaluate liver structure",
+            "icon": "clinic",
+        },
+        {
+            "id": "diagnostic_imaging",
+            "title": "Diagnostic Imaging",
+            "body": "CT or MRI if indicated",
+            "icon": "diagnosis",
+        },
+        {
+            "id": "tests",
+            "title": "Additional Tests",
+            "body": "Biopsy or blood tests if needed",
+            "icon": "labs",
+        },
+    ],
+}
 _DEFAULT_FEMALE_CANCER_DETAILS: tuple[dict[str, Any], ...] = (
     _DEFAULT_BREAST_DETAIL,
     _DEFAULT_OVARIAN_DETAIL,
     _DEFAULT_PANCREATIC_DETAIL,
+    _DEFAULT_COLORECTAL_DETAIL,
+    _DEFAULT_AFP_DETAIL,
+)
+_DEFAULT_MALE_PANCREATIC_DETAIL: dict[str, Any] = {
+    **_DEFAULT_PANCREATIC_DETAIL,
+    "what_text": (
+        "It is a disease in which abnormal cells in the breast grow uncontrollably "
+        "and form a malignant tumor. These cancer cells can invade nearby tissues "
+        "and, in some cases, spread to other parts of the body through the blood."
+    ),
+    "followup": [
+        {**card, "icon": "mri"} if card["id"] == "pancreatic_imaging" else dict(card)
+        for card in _DEFAULT_PANCREATIC_DETAIL["followup"]
+    ],
+}
+_DEFAULT_MALE_CANCER_DETAILS: tuple[dict[str, Any], ...] = (
+    _DEFAULT_PROSTATE_DETAIL,
+    _DEFAULT_MALE_PANCREATIC_DETAIL,
+    _DEFAULT_COLORECTAL_DETAIL,
+    _DEFAULT_AFP_DETAIL,
 )
 _CANCER_DETAIL_NODE_IDS = {
     "breast": "747:6246",
     "ovarian": "747:6035",
     "pancreatic": "747:6162",
+    "colorectal": "747:6326",
+    "prostate": "741:213",
+    "afp": "747:6656",
+}
+_CANCER_DETAIL_NODE_IDS_MALE = {
+    "prostate": "741:213",
+    "pancreatic": "747:6492",
+    "colorectal": "747:6576",
+    "afp": "747:6406",
 }
 _DEFAULT_DETAILS_BY_ID = {
     "breast": _DEFAULT_BREAST_DETAIL,
     "ovarian": _DEFAULT_OVARIAN_DETAIL,
     "pancreatic": _DEFAULT_PANCREATIC_DETAIL,
+    "colorectal": _DEFAULT_COLORECTAL_DETAIL,
+    "prostate": _DEFAULT_PROSTATE_DETAIL,
+    "afp": _DEFAULT_AFP_DETAIL,
+    "liver": _DEFAULT_AFP_DETAIL,
+}
+_DEFAULT_DETAILS_BY_ID_MALE = {
+    "prostate": _DEFAULT_PROSTATE_DETAIL,
+    "pancreatic": _DEFAULT_MALE_PANCREATIC_DETAIL,
+    "colorectal": _DEFAULT_COLORECTAL_DETAIL,
+    "afp": _DEFAULT_AFP_DETAIL,
+    "liver": _DEFAULT_AFP_DETAIL,
 }
 _FOLLOWUP_ICON_ALIASES = {
     "oncology": "oncology",
@@ -1751,10 +1972,12 @@ _FOLLOWUP_ICON_ALIASES = {
     "gynecological": "oncology",
     "gyne": "oncology",
     "gi": "oncology",
+    "urology": "oncology",
     "imaging": "imaging",
     "breast_imaging": "imaging",
     "mammogram": "imaging",
-    "mri": "imaging",
+    "mri": "mri",
+    "psa": "mri",
     "clinic": "clinic",
     "clinical": "clinic",
     "evaluation": "clinic",
@@ -1769,10 +1992,24 @@ _FOLLOWUP_ICON_ALIASES = {
     "tests": "labs",
     "additional": "labs",
     "biopsy": "labs",
+    "stool": "stool",
+    "fit": "stool",
+    "colonoscopy": "diagnosis",
+    "prostate_imaging": "diagnosis",
+    "lft": "mri",
+    "liver_function": "mri",
 }
 
 
-_FOLLOWUP_ICON_KEYS = {"oncology", "imaging", "clinic", "diagnosis", "labs"}
+_FOLLOWUP_ICON_KEYS = {
+    "oncology",
+    "imaging",
+    "clinic",
+    "diagnosis",
+    "labs",
+    "stool",
+    "mri",
+}
 
 
 def _followup_icon_key(card_id: str, title: str, icon: str) -> str:
@@ -1793,18 +2030,33 @@ def _cancer_details_from_report(
     report: BioReport, *, variant: str, first_page_no: int
 ) -> list[CancerDetailVM]:
     section = report.cancer
-    if section is None or variant != "female":
+    if section is None:
         return []
+    defaults = (
+        _DEFAULT_FEMALE_CANCER_DETAILS
+        if variant == "female"
+        else _DEFAULT_MALE_CANCER_DETAILS
+        if variant == "male"
+        else ()
+    )
+    if not defaults:
+        return []
+    fallback = (
+        _DEFAULT_PROSTATE_DETAIL if variant == "male" else _DEFAULT_BREAST_DETAIL
+    )
+    fallback_node = "741:213" if variant == "male" else "747:6246"
     data = _cancer_payload_dict(section)
     raw_details = data.get("details") or data.get("conditions") or []
     if not raw_details:
         extras: list[Any] = []
-        if isinstance(data.get("breast"), dict):
-            extras.append(data["breast"])
-        if isinstance(data.get("ovarian"), dict):
-            extras.append(data["ovarian"])
-        if isinstance(data.get("pancreatic"), dict):
-            extras.append(data["pancreatic"])
+        extra_keys = (
+            ("breast", "ovarian", "pancreatic", "colorectal", "afp")
+            if variant == "female"
+            else ("prostate", "pancreatic", "colorectal", "afp", "liver")
+        )
+        for key in extra_keys:
+            if isinstance(data.get(key), dict):
+                extras.append(data[key])
         raw_details = extras
     parsed: list[CancerDetail] = []
     for item in raw_details:
@@ -1816,14 +2068,21 @@ def _cancer_details_from_report(
             except Exception:  # noqa: BLE001
                 continue
     if not parsed:
-        parsed = [
-            CancerDetail.model_validate(item) for item in _DEFAULT_FEMALE_CANCER_DETAILS
-        ]
+        parsed = [CancerDetail.model_validate(item) for item in defaults]
 
     pages: list[CancerDetailVM] = []
     for index, item in enumerate(parsed):
-        detail_id = (item.id or "").strip().lower() or "breast"
-        catalog = _DEFAULT_DETAILS_BY_ID.get(detail_id, _DEFAULT_BREAST_DETAIL)
+        detail_id = (item.id or "").strip().lower() or (
+            "prostate" if variant == "male" else "breast"
+        )
+        if detail_id in {"liver", "alpha", "alpha_fetoprotein"}:
+            detail_id = "afp"
+        catalog_map = (
+            _DEFAULT_DETAILS_BY_ID_MALE if variant == "male" else _DEFAULT_DETAILS_BY_ID
+        )
+        catalog = catalog_map.get(detail_id) or _DEFAULT_DETAILS_BY_ID.get(
+            detail_id, fallback
+        )
         followup: list[CancerFollowupVM] = []
         for card_index, card in enumerate(item.followup):
             if isinstance(card, CancerFollowupCard):
@@ -1859,7 +2118,12 @@ def _cancer_details_from_report(
         pages.append(
             CancerDetailVM(
                 page_no=first_page_no + index,
-                node_id=_CANCER_DETAIL_NODE_IDS.get(detail_id, "747:6246"),
+                node_id=(
+                    _CANCER_DETAIL_NODE_IDS_MALE
+                    if variant == "male"
+                    else _CANCER_DETAIL_NODE_IDS
+                ).get(detail_id)
+                or _CANCER_DETAIL_NODE_IDS.get(detail_id, fallback_node),
                 detail_id=detail_id,
                 title=(item.title or "").strip() or str(catalog["title"]),
                 what_title=(item.what_title or "").strip() or str(catalog["what_title"]),

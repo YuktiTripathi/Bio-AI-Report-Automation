@@ -252,21 +252,33 @@ def test_allergy_cancer_divider_only_when_json_has_section(sample_report: BioRep
     assert 'data-node-id="747:6246"' not in html_allergy
     assert 'data-node-id="747:6035"' not in html_allergy
     assert 'data-node-id="747:6162"' not in html_allergy
+    assert 'data-node-id="747:6326"' not in html_allergy
+    assert 'data-node-id="741:213"' not in html_allergy
+    assert 'data-node-id="747:6492"' not in html_allergy
+    assert 'data-node-id="747:6576"' not in html_allergy
+    assert 'data-node-id="747:6656"' not in html_allergy
+    assert 'data-node-id="747:6406"' not in html_allergy
 
     payload["cancer"] = {}
     with_both = BioReport.model_validate(payload)
     vm_both = build_pdf_view_model(with_both)
     html_both = build_report_html(vm_both)
     assert vm_both.has_cancer is True
-    assert vm_both.allergy_cancer_page_count == 7
-    assert vm_both.page_count == vm.page_count + 7
+    assert vm_both.allergy_cancer_page_count == 11
+    assert vm_both.page_count == vm.page_count + 11
     assert "CancerScreeningDivider" in html_both
     assert 'data-node-id="747:5630"' in html_both
     assert 'data-node-id="741:881"' in html_both
+    assert 'data-node-id="741:213"' in html_both
+    assert 'data-node-id="747:6492"' in html_both
+    assert 'data-node-id="747:6576"' in html_both
+    assert 'data-node-id="747:6406"' in html_both
+    assert 'data-node-id="747:6656"' not in html_both
     assert 'data-node-id="747:5865"' not in html_both
     assert 'data-node-id="747:6246"' not in html_both
     assert 'data-node-id="747:6035"' not in html_both
     assert 'data-node-id="747:6162"' not in html_both
+    assert 'data-node-id="747:6326"' not in html_both
 
 
 def test_cancer_divider_only_when_json_has_cancer(sample_report: BioReport):
@@ -278,8 +290,8 @@ def test_cancer_divider_only_when_json_has_cancer(sample_report: BioReport):
     html_cancer = build_report_html(vm_cancer)
     assert vm_cancer.has_cancer is True
     assert vm_cancer.has_allergy is False
-    assert vm_cancer.allergy_cancer_page_count == 3
-    assert vm_cancer.page_count == vm.page_count + 3
+    assert vm_cancer.allergy_cancer_page_count == 7
+    assert vm_cancer.page_count == vm.page_count + 7
     assert "AllergyCancerDivider" in html_cancer
     assert "CancerScreeningDivider" in html_cancer
     assert "AllergyOverview" not in html_cancer
@@ -301,10 +313,33 @@ def test_cancer_divider_only_when_json_has_cancer(sample_report: BioReport):
     assert colorectal.value == "5.2 ng/ml"
     assert colorectal.status == "marginal"
     assert colorectal.marker == "CEA"
-    assert vm_cancer.cancer_details == []
+    assert [d.title for d in vm_cancer.cancer_details] == [
+        "Prostate Cancer Screening",
+        "Pancreatic Cancer Screening",
+        "Colorectal Cancer Screening",
+        "Alpha-Fetoprotein Cancer Screening",
+    ]
+    assert vm_cancer.cancer_details[0].followup[0].title == "Urology Follow-up"
+    assert vm_cancer.cancer_details[0].followup[1].icon == "mri"
+    assert "Benign Prostate Enlargement" in vm_cancer.cancer_details[0].influences
+    assert vm_cancer.cancer_details[1].followup[0].title == "GI Follow-up"
+    assert vm_cancer.cancer_details[1].followup[1].icon == "mri"
+    assert "Pancreatic Inflammation" in vm_cancer.cancer_details[1].influences
+    assert "Digestive Conditions" in vm_cancer.cancer_details[2].influences
+    assert vm_cancer.cancer_details[2].followup[1].title == "Stool Testing"
+    assert vm_cancer.cancer_details[2].followup[1].icon == "stool"
+    assert "Liver Inflammation" in vm_cancer.cancer_details[3].influences
+    assert vm_cancer.cancer_details[3].followup[0].title == "Liver Follow-up"
+    assert vm_cancer.cancer_details[3].followup[1].icon == "mri"
+    assert 'data-node-id="741:213"' in html_cancer
+    assert 'data-node-id="747:6492"' in html_cancer
+    assert 'data-node-id="747:6576"' in html_cancer
+    assert 'data-node-id="747:6406"' in html_cancer
+    assert 'data-node-id="747:6656"' not in html_cancer
     assert 'data-node-id="747:6246"' not in html_cancer
     assert 'data-node-id="747:6035"' not in html_cancer
     assert 'data-node-id="747:6162"' not in html_cancer
+    assert 'data-node-id="747:6326"' not in html_cancer
 
 
 def test_female_cancer_screening_maps_json_and_defaults(sample_report: BioReport):
@@ -317,16 +352,24 @@ def test_female_cancer_screening_maps_json_and_defaults(sample_report: BioReport
     html = build_report_html(vm_female)
     assert vm_female.variant == "female"
     assert vm_female.cancer_screening is not None
-    assert vm_female.allergy_cancer_page_count == 6
-    assert vm_female.page_count == vm_base.page_count + 6
+    assert vm_female.allergy_cancer_page_count == 8
+    assert vm_female.page_count == vm_base.page_count + 8
     assert 'data-node-id="747:5865"' in html
     assert 'data-node-id="747:6246"' in html
     assert 'data-node-id="747:6035"' in html
     assert 'data-node-id="747:6162"' in html
+    assert 'data-node-id="747:6326"' in html
+    assert 'data-node-id="747:6656"' in html
+    assert 'data-node-id="747:6406"' not in html
+    assert 'data-node-id="741:213"' not in html
+    assert 'data-node-id="747:6492"' not in html
+    assert 'data-node-id="747:6576"' not in html
     assert [d.title for d in vm_female.cancer_details] == [
         "Breast Cancer Screening",
         "Ovarian Cancer Screening",
         "Pancreatic Cancer Screening",
+        "Colorectal Cancer Screening",
+        "Alpha-Fetoprotein Cancer Screening",
     ]
     assert vm_female.cancer_details[1].influences == [
         "Endometriosis",
@@ -335,6 +378,11 @@ def test_female_cancer_screening_maps_json_and_defaults(sample_report: BioReport
     ]
     assert "Pancreatic Inflammation" in vm_female.cancer_details[2].influences
     assert vm_female.cancer_details[2].followup[0].title == "GI Follow-up"
+    assert "Digestive Conditions" in vm_female.cancer_details[3].influences
+    assert vm_female.cancer_details[3].followup[1].title == "Stool Testing"
+    assert vm_female.cancer_details[3].followup[1].icon == "stool"
+    assert "Liver Inflammation" in vm_female.cancer_details[4].influences
+    assert vm_female.cancer_details[4].followup[0].title == "Liver Follow-up"
     assert 'data-template="CancerScreening"' in html
     assert vm_female.cancer_screening.in_range == 4
     assert vm_female.cancer_screening.total == 5

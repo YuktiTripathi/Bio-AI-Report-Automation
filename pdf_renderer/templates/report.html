@@ -109,7 +109,7 @@
   {% endif %}
   {% endif %}
   {% for page in vm.cancer_details %}
-  {% if show_all or only in ['CancerDetail', 'cancer_detail', 'breast', 'ovarian', 'pancreatic'] or only == (page.page_no|string) or only == page.node_id or only == page.title or only == page.detail_id %}
+  {% if show_all or only in ['CancerDetail', 'cancer_detail', 'breast', 'ovarian', 'pancreatic', 'colorectal', 'prostate', 'afp'] or only == (page.page_no|string) or only == page.node_id or only == page.title or only == page.detail_id %}
   {% include "pages/cancer_detail.html" %}
   {% endif %}
   {% endfor %}
