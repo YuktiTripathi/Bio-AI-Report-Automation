@@ -147,6 +147,58 @@ def test_male_variant_includes_metabolic_syndrome_when_present(sample_report: Bi
     assert "metabolic_syndrome" in rendered
 
 
+def test_hypothyroidism_replaces_thyroid_health_slot(sample_report: BioReport):
+    """Upstream sends hypo OR hyper OR thyroid_health — one catalog thyroid slot."""
+    payload = sample_report.to_dict()
+    sections = payload["disease_sections"]
+    thyroid = next(s for s in sections if s["disease_id"] == "thyroid_health")
+    thyroid["disease_id"] = "hypothyroidism"
+    thyroid["title"] = "Hypothyroidism"
+    thyroid["current_status"]["score"] = 44
+    thyroid["current_status"]["risk"] = "Increased"
+    thyroid["current_status"]["band"] = "41-45"
+    payload["executive_summary"]["top_disease_risks"] = [
+        {
+            "disease_id": "hypothyroidism",
+            "title": "Hypothyroidism",
+            "score": 44,
+            "risk": "Increased",
+            "band": "41-45",
+        }
+    ]
+    report = BioReport.model_validate(payload)
+    vm = build_pdf_view_model(report)
+    rendered = [p.disease_id for p in vm.disease_pages]
+    assert "hypothyroidism" in rendered
+    assert "thyroid_health" not in rendered
+    assert "hyperthyroidism" not in rendered
+    hypo = next(p for p in vm.disease_pages if p.disease_id == "hypothyroidism")
+    assert hypo.title == "Hypothyroidism"
+    assert hypo.score == 44
+    assert vm.top_risks[0].disease_id == "hypothyroidism"
+    assert vm.top_risks[0].title == "Hypothyroidism"
+    index_ids = [d["disease_id"] for d in vm.index_diseases]
+    assert "hypothyroidism" in index_ids
+    assert "thyroid_health" not in index_ids
+    html = build_report_html(vm)
+    assert 'data-disease-id="hypothyroidism"' in html
+    assert "Hypothyroidism" in html
+
+
+def test_hyperthyroidism_replaces_thyroid_health_slot(sample_report: BioReport):
+    payload = sample_report.to_dict()
+    thyroid = next(
+        s for s in payload["disease_sections"] if s["disease_id"] == "thyroid_health"
+    )
+    thyroid["disease_id"] = "hyperthyroidism"
+    thyroid["title"] = "Hyperthyroidism"
+    report = BioReport.model_validate(payload)
+    vm = build_pdf_view_model(report)
+    assert "hyperthyroidism" in [p.disease_id for p in vm.disease_pages]
+    assert "thyroid_health" not in [p.disease_id for p in vm.disease_pages]
+    assert any(d["title"] == "Hyperthyroidism" for d in vm.index_diseases)
+
+
 def test_top_risk_insights_come_only_from_same_disease(user1_report: BioReport):
     vm = build_pdf_view_model(user1_report)
     by_json = {s.disease_id: s for s in user1_report.disease_sections}

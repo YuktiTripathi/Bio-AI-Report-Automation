@@ -135,6 +135,8 @@ _GLANCE_TITLES: dict[str, str] = {
     "metabolic_syndrome": "Metabolic\nSyndrome",
     "oxidative_stress": "Oxidative Stress",
     "thyroid_health": "Thyroid Health",
+    "hypothyroidism": "Hypothyroidism",
+    "hyperthyroidism": "Hyperthyroidism",
     "obesity": "Obesity",
     "type2_diabetes": "Type 2 Diabetes",
     "pcos_pcod": "PCOS / PCOD",
@@ -148,6 +150,8 @@ _RISK_SUMMARY_TITLES: dict[str, str] = {
     "metabolic_syndrome": "Metabolic Syndrome",
     "oxidative_stress": "Oxidative Stress",
     "thyroid_health": "Thyroid Health",
+    "hypothyroidism": "Hypothyroidism",
+    "hyperthyroidism": "Hyperthyroidism",
     "obesity": "Obesity",
     "type2_diabetes": "Type 2 Diabetes",
     "pcos_pcod": "PCOS / PCOD",
@@ -242,6 +246,10 @@ def _glance_connectors_for_variant(variant: str) -> dict[str, dict[str, object]]
 
 def _at_a_glance_context(vm: PdfViewModel) -> dict[str, object]:
     by_id = {d.disease_id: d for d in vm.glance_diseases}
+    # Hypo/hyper occupy the thyroid_health Figma slot (connectors + layout).
+    for disease in vm.glance_diseases:
+        if disease.disease_id in {"hypothyroidism", "hyperthyroidism"}:
+            by_id[pdf_config.THYROID_SLOT_ID] = disease
     connectors = _glance_connectors_for_variant(vm.variant)
     cards: list[dict[str, object]] = []
     for disease_id, side, top, tall in _glance_slots_for_variant(vm.variant):
@@ -252,10 +260,15 @@ def _at_a_glance_context(vm: PdfViewModel) -> dict[str, object]:
         accent = _FIGMA_SCORE_COLORS.get(risk, disease.risk_color or "#f8d232")
         connector = connectors.get(disease_id, {})
         dot = connector.get("dot")
+        # Keep slot id for connectors/icons; show hypo/hyper title when present.
+        title = _GLANCE_TITLES.get(disease.disease_id) or _GLANCE_TITLES.get(
+            disease_id, disease.title
+        )
         cards.append(
             {
-                "disease_id": disease_id,
-                "title": _GLANCE_TITLES.get(disease_id, disease.title),
+                "disease_id": disease.disease_id,
+                "slot_id": disease_id,
+                "title": title,
                 "side": side,
                 "top": top,
                 "tall": tall,

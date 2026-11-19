@@ -73,10 +73,26 @@ DISEASE_DISPLAY_NAMES: dict[str, str] = {
     "obesity": "Obesity",
     "oxidative_stress": "Oxidative Stress",
     "thyroid_health": "Thyroid Health",
+    "hypothyroidism": "Hypothyroidism",
+    "hyperthyroidism": "Hyperthyroidism",
     "dyslipidemia": "Dyslipidemia",
     "hypertension": "Hypertension",
     "type2_diabetes": "Type 2 Diabetes",
     "pcos_pcod": "PCOS / PCOD",
+}
+
+# One catalog slot: Hypothyroidism OR Hyperthyroidism OR Thyroid Health (healthy).
+THYROID_SLOT_ID = "thyroid_health"
+THYROID_FAMILY_IDS: tuple[str, ...] = (
+    "hypothyroidism",
+    "hyperthyroidism",
+    "thyroid_health",
+)
+
+# Reuse Thyroid Health artwork for hypo/hyper pages and cards.
+DISEASE_ICON_ALIASES: dict[str, str] = {
+    "hypothyroidism": "thyroid_health",
+    "hyperthyroidism": "thyroid_health",
 }
 
 # Upstream BioReport JSON sometimes uses short ids; map to catalog keys.

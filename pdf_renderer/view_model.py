@@ -367,6 +367,46 @@ def canonicalize_disease_id(disease_id: str) -> str:
     return pdf_config.DISEASE_ID_ALIASES.get(disease_id, disease_id)
 
 
+def disease_icon_id(disease_id: str) -> str:
+    """Asset key for disease icons (hypo/hyper reuse thyroid_health art)."""
+    canonical = canonicalize_disease_id(disease_id)
+    return pdf_config.DISEASE_ICON_ALIASES.get(canonical, canonical)
+
+
+def is_thyroid_family_id(disease_id: str) -> bool:
+    return canonicalize_disease_id(disease_id) in pdf_config.THYROID_FAMILY_IDS
+
+
+def resolve_thyroid_section(
+    by_id: dict[str, DiseaseSection],
+) -> DiseaseSection | None:
+    """Pick the single thyroid page: hypo, hyper, or healthy thyroid_health."""
+    for thyroid_id in pdf_config.THYROID_FAMILY_IDS:
+        section = by_id.get(thyroid_id)
+        if section is not None:
+            return section
+    return None
+
+
+def _catalog_section_for_slot(
+    disease_id: str, by_id: dict[str, DiseaseSection]
+) -> DiseaseSection | None:
+    if disease_id == pdf_config.THYROID_SLOT_ID:
+        return resolve_thyroid_section(by_id)
+    return by_id.get(disease_id)
+
+
+def _ordered_disease_ids(order: tuple[str, ...], by_id: dict[str, DiseaseSection]) -> list[str]:
+    """Catalog order with thyroid family resolved to the id present in JSON."""
+    resolved: list[str] = []
+    for disease_id in order:
+        section = _catalog_section_for_slot(disease_id, by_id)
+        if section is None:
+            continue
+        resolved.append(canonicalize_disease_id(section.disease_id))
+    return resolved
+
+
 def _section_map(report: BioReport) -> dict[str, DiseaseSection]:
     return {
         canonicalize_disease_id(section.disease_id): section
@@ -413,12 +453,11 @@ def validate_view_model(report: BioReport, vm: PdfViewModel) -> None:
             f"gender variant mismatch: view={vm.variant} patient={expected_variant}"
         )
 
-    if len(vm.disease_pages) != len(
-        [d for d in disease_order_for_variant(vm.variant) if d in by_id]
-    ):
+    expected_ids = _ordered_disease_ids(disease_order_for_variant(vm.variant), by_id)
+    if [p.disease_id for p in vm.disease_pages] != expected_ids:
         errors.append(
-            f"disease page count mismatch: rendered={len(vm.disease_pages)} "
-            f"available_for_variant={len([d for d in disease_order_for_variant(vm.variant) if d in by_id])}"
+            f"disease page mismatch: rendered={[p.disease_id for p in vm.disease_pages]} "
+            f"expected={expected_ids}"
         )
 
     seen_tips: dict[str, set[str]] = {}
@@ -513,7 +552,9 @@ def _trend_series_from_report(
     if block is None or not block.series:
         return []
 
-    allowed = set(disease_order_for_variant(variant))
+    allowed = set(disease_order_for_variant(variant)) | set(
+        pdf_config.THYROID_FAMILY_IDS
+    )
     out: list[TrendSeriesVM] = []
     for series in block.series:
         disease_id = canonicalize_disease_id(series.disease_id)
@@ -2150,17 +2191,35 @@ def build_pdf_view_model(report: BioReport) -> PdfViewModel:
     order = disease_order_for_variant(variant)
     index_order = index_order_for_variant(variant)
 
-    disease_pages = [
-        _card_from_section(by_id[disease_id], disease_id=disease_id)
-        for disease_id in order
-        if disease_id in by_id
-    ]
+    disease_pages: list[DiseaseCardVM] = []
+    for slot_id in order:
+        section = _catalog_section_for_slot(slot_id, by_id)
+        if section is None:
+            continue
+        actual_id = canonicalize_disease_id(section.disease_id)
+        disease_pages.append(_card_from_section(section, disease_id=actual_id))
 
     glance = list(disease_pages)
 
     # Catalog page lists the variant's full covered set (Figma timeline), not only scored ones.
+    # Thyroid slot shows Hypothyroidism / Hyperthyroidism / Thyroid Health based on JSON.
     index_diseases: list[dict[str, Any]] = []
     for disease_id in index_order:
+        if disease_id == pdf_config.THYROID_SLOT_ID:
+            thyroid = resolve_thyroid_section(by_id)
+            if thyroid is not None:
+                actual_id = canonicalize_disease_id(thyroid.disease_id)
+                title = (
+                    pdf_config.DISEASE_DISPLAY_NAMES.get(actual_id) or thyroid.title
+                )
+                index_diseases.append({"disease_id": actual_id, "title": title})
+            else:
+                title = pdf_config.DISEASE_DISPLAY_NAMES.get(disease_id)
+                if title:
+                    index_diseases.append(
+                        {"disease_id": disease_id, "title": title}
+                    )
+            continue
         title = pdf_config.DISEASE_DISPLAY_NAMES.get(disease_id)
         if title is None and disease_id in by_id:
             title = by_id[disease_id].title
@@ -2168,7 +2227,7 @@ def build_pdf_view_model(report: BioReport) -> PdfViewModel:
             continue
         index_diseases.append({"disease_id": disease_id, "title": title})
 
-    allowed_ids = set(order)
+    allowed_ids = set(order) | set(pdf_config.THYROID_FAMILY_IDS)
     top_risks: list[DiseaseCardVM] = []
     for highlight in report.executive_summary.top_disease_risks:
         highlight_id = canonicalize_disease_id(highlight.disease_id)

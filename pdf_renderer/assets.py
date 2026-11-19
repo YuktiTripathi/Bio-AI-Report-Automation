@@ -103,6 +103,9 @@ def diseases_index_asset_urls(*, for_http: bool = False) -> dict[str, str]:
         "pcos_pcod",
     )
     icons = {f"icon_{disease_id}": resolve(f"icon_{disease_id}.png") for disease_id in icon_ids}
+    for alias, target in pdf_config.DISEASE_ICON_ALIASES.items():
+        if f"icon_{target}" in icons:
+            icons[f"icon_{alias}"] = icons[f"icon_{target}"]
     # Inline SVG for PCOS — <img src=".svg"> is rasterized at 56px in Chromium PDF
     # and looks soft; inlined markup stays vector-sharp.
     out: dict[str, str] = {
@@ -175,6 +178,9 @@ def risk_summary_asset_urls(*, for_http: bool = False) -> dict[str, str]:
         "pcos_pcod",
     )
     icons = {f"rs_icon_{disease_id}": resolve(f"icon_{disease_id}.png") for disease_id in icon_ids}
+    for alias, target in pdf_config.DISEASE_ICON_ALIASES.items():
+        if f"rs_icon_{target}" in icons:
+            icons[f"rs_icon_{alias}"] = icons[f"rs_icon_{target}"]
     return {
         "rs_title_line": resolve("title_line.svg"),
         "rs_footer_bar": resolve("footer_bar.svg"),
@@ -217,6 +223,9 @@ def at_a_glance_asset_urls(variant: str = "male", *, for_http: bool = False) -> 
             icons[f"aag_icon_{disease_id}"] = resolve(f"icon_{disease_id}.png")
         else:
             raise FileNotFoundError(f"Missing At A Glance icon for {disease_id}")
+    for alias, target in pdf_config.DISEASE_ICON_ALIASES.items():
+        if f"aag_icon_{target}" in icons:
+            icons[f"aag_icon_{alias}"] = icons[f"aag_icon_{target}"]
     scene_name = "scene_female.png" if variant == "female" else "scene.png"
     if not (base_dir / scene_name).exists():
         scene_name = "scene.png"
@@ -278,6 +287,9 @@ def disease_detail_asset_urls(*, for_http: bool = False) -> dict[str, str]:
         "pcos_pcod",
     )
     icons = {f"ddt_icon_{disease_id}": resolve(f"icon_{disease_id}.png") for disease_id in icon_ids}
+    for alias, target in pdf_config.DISEASE_ICON_ALIASES.items():
+        if f"ddt_icon_{target}" in icons:
+            icons[f"ddt_icon_{alias}"] = icons[f"ddt_icon_{target}"]
     return {
         "ddt_title_line": resolve("title_line.svg"),
         "ddt_bullet": resolve("bullet.svg"),
