@@ -11,24 +11,27 @@ upstream backend sends complete BioReport JSON; this package:
 2. Builds a gender-aware PDF view-model (`male` / `female`)
 3. Renders Jinja HTML templates + SVG graphs to A4 pages
 4. Prints PDF via Playwright/Chromium
-5. Stores JSON + PDF once and serves a permanent link (`/r/{slug}`)
+5. Stores JSON + PDF once, returns the PDF on `POST /api/reports`, and still serves it at `/r/{slug}`
 
 ## Permanent link API
 
 ```bash
-# Register (JSON from request payload → PDF once → permanent URL)
+# Register (JSON → render + store PDF → response body is the PDF)
 # CORS: https://api.supershyft.com
+# Headers also include X-Report-Slug / X-Report-Url for the permanent link
 curl -X POST https://bio-ai-reports.supershyft.com/api/reports \
   -H "Content-Type: application/json" \
   -H "Origin: https://api.supershyft.com" \
-  --data-binary @report.json
+  --data-binary @report.json \
+  -o report.pdf
 
 # Regenerate at an existing slug (archives prior JSON/PDF, same permanent URL)
 curl -X POST https://bio-ai-reports.supershyft.com/api/reports/regenerate \
   -H "Content-Type: application/json" \
-  --data-binary @report_with_slug.json
+  --data-binary @report_with_slug.json \
+  -o report.pdf
 
-# Fetch stored PDF
+# Fetch stored PDF again later
 # GET https://bio-ai-reports.supershyft.com/r/{slug}
 ```
 
