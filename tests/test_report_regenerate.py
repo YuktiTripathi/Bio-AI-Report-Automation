@@ -25,14 +25,7 @@ from modules.bioai_report.pdf_renderer.report_store import (
 ROOT = Path(__file__).resolve().parents[1]
 USER1 = ROOT / "test_engine" / "output_report_user1.json"
 FAKE_PDF = b"%PDF-1.4 test"
-# POST /api/reports returns application/pdf; permanent-link fields are in headers.
-REPORT_PDF_HEADERS = {
-    "X-Report-Slug",
-    "X-Report-Url",
-    "X-Report-Record-Id",
-    "X-Report-Patient",
-    "X-Report-Variant",
-}
+RESPONSE_KEYS = {"slug", "url", "record_id", "patient", "variant", "note"}
 
 
 @pytest.fixture
@@ -108,13 +101,14 @@ def test_regenerate_archives_previous_version(isolated_store, user1_payload):
     assert load_report_json(slug)["patient"]["name"] == "After Archive"
 
 
-def test_report_pdf_response_headers():
-    assert REPORT_PDF_HEADERS == {
-        "X-Report-Slug",
-        "X-Report-Url",
-        "X-Report-Record-Id",
-        "X-Report-Patient",
-        "X-Report-Variant",
+def test_regenerate_response_keys():
+    assert RESPONSE_KEYS == {
+        "slug",
+        "url",
+        "record_id",
+        "patient",
+        "variant",
+        "note",
     }
 
 
