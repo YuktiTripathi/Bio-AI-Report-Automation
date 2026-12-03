@@ -1,4 +1,5 @@
-/* Detailed Allergy Insights — Figma node 747:5562 (595×842) */
+/* Detailed Allergy Insights — Figma node 747:5562 (595×842)
+   Flowing column so clinical/reco/notes boxes resize with JSON content. */
 
 .page.ai-figma,
 .ai-figma {
@@ -35,18 +36,30 @@
   display: block;
 }
 
-.ai-figma__clinical {
+.ai-figma__stack {
   position: absolute;
   left: 38px;
   top: 73px;
   width: 520px;
+  max-height: 690px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   box-sizing: border-box;
+  overflow: hidden;
+}
+
+.ai-figma__clinical {
+  box-sizing: border-box;
+  width: 100%;
   padding: 16px;
   border-radius: 11.2px;
-  background: linear-gradient(90deg, #0e4e4c 0%, #063533 100%);
+  /* Solid fill — CSS gradients band/split in Chromium PDF print. */
+  background: #063533;
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .ai-figma__star {
@@ -94,12 +107,16 @@
   font-weight: 600;
 }
 
+.ai-figma__reco-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
 .ai-figma__reco-title {
-  position: absolute;
-  left: 39px;
-  top: 269px;
   margin: 0;
-  width: 503px;
+  width: 100%;
   font-family: "DM Serif Display", Georgia, serif;
   font-style: italic;
   font-weight: 400;
@@ -109,13 +126,11 @@
 }
 
 .ai-figma__reco-grid {
-  position: absolute;
-  left: 38px;
-  top: 308px;
-  width: 520px;
+  width: 100%;
   display: grid;
-  grid-template-columns: 248px 248px;
+  grid-template-columns: 1fr 1fr;
   gap: 16px 24px;
+  align-items: stretch;
 }
 
 .ai-figma__reco-card {
@@ -144,14 +159,13 @@
 }
 
 .ai-figma__notes {
-  position: absolute;
-  left: 38px;
-  right: 45px;
-  top: 573px;
   box-sizing: border-box;
+  width: 100%;
   padding: 18.4px 19.2px 19.2px;
   background: #e5f3f6;
   border-radius: 6.4px;
+  flex-shrink: 0;
+  margin-top: auto;
 }
 
 .ai-figma__notes-title {

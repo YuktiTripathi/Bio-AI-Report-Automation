@@ -368,6 +368,11 @@ def allergy_cancer_asset_urls(*, for_http: bool = False) -> dict[str, str]:
             "cancer",
             "title_line.svg",
         ),
+        "dcs_donut_track": resolve(
+            Path(pdf_config.STATIC_DIR) / "assets" / "cancer",
+            "cancer",
+            "donut_track.svg",
+        ),
         "dcs_icon_bg": resolve(
             Path(pdf_config.STATIC_DIR) / "assets" / "cancer" / "icons",
             "cancer/icons",
@@ -473,6 +478,8 @@ def allergy_cancer_asset_urls(*, for_http: bool = False) -> dict[str, str]:
         "ai_title_line": resolve(overview_dir, "allergy", "title_line_insights.svg"),
         "ai_star": resolve(overview_dir, "allergy", "insight_star.svg"),
         "ai_info": resolve(overview_dir, "allergy", "insight_info.svg"),
+        "ao_ige_gauge": resolve(overview_dir, "allergy", "ige_gauge_bar.png"),
+        "ao_ige_marker": resolve(overview_dir, "allergy", "ige_gauge_marker.svg"),
         "ao_metflux": resolve(detail_dir, "disease_detail", "metflux_logo.png"),
         "ao_mark": resolve(detail_dir, "disease_detail", "brand_mark.png"),
         "ab_icon_drugs": resolve_icon("drugs.svg"),

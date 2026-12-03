@@ -1,4 +1,4 @@
-"""Greeting-card PDFs (gift / birthday / diwali) from a small JSON payload."""
+"""Greeting-card PDFs (gift / birthday / diwali / christmas) from a small JSON payload."""
 
 from __future__ import annotations
 
@@ -22,21 +22,27 @@ _OCCASION_ALIASES = {
     "gift card": "gift",
     "giftcard": "gift",
     "present": "gift",
+    "just because": "gift",
+    "just-because": "gift",
     "birthday": "birthday",
     "bday": "birthday",
     "b-day": "birthday",
     "diwali": "diwali",
     "deepavali": "diwali",
     "deepawali": "diwali",
+    "christmas": "christmas",
+    "xmas": "christmas",
+    "merry christmas": "christmas",
 }
 
 _TITLES = {
     "gift": "A Gift For You",
     "birthday": "Happy Birthday",
     "diwali": "Happy Diwali",
+    "christmas": "Merry Christmas",
 }
 
-# Figma groups 864:14085 / 864:14037 / 856:12325. Print at 7.5×5 in.
+# Figma groups 864:14085 / 864:14037 / 856:12325 / 856:12377. Print at 7.5×5 in.
 CARD_PAGE_WIDTH = "7.5in"
 CARD_PAGE_HEIGHT = "5in"
 _PAGE_CSS_WIDTH = 720  # 7.5in at 96px/in
@@ -55,6 +61,9 @@ _LAYOUTS = {
         "body_width": 194,
         "name_width": 338,
         "body_height": 168,
+        "for_color": "#720b0b",
+        "greeting_color": "#720b0b",
+        "name_color": "#000000",
     },
     "birthday": {
         "width": 400,
@@ -67,6 +76,9 @@ _LAYOUTS = {
         "body_width": 194,
         "name_width": 250,
         "body_height": 168,
+        "for_color": "#720b0b",
+        "greeting_color": "#720b0b",
+        "name_color": "#000000",
     },
     "diwali": {
         "width": 391,
@@ -79,6 +91,25 @@ _LAYOUTS = {
         "body_width": 194,
         "name_width": 250,
         "body_height": 168,
+        "for_color": "#720b0b",
+        "greeting_color": "#720b0b",
+        "name_color": "#000000",
+    },
+    # Figma 856:12377 — same frame size as birthday (400×267).
+    "christmas": {
+        "width": 400,
+        "height": 267,
+        "greeting": "MERRY CHRISTMAS",
+        "copy_left": 28,
+        "copy_top": 21,
+        "copy_width": 310,
+        "header_width": 288,
+        "body_width": 194,
+        "name_width": 250,
+        "body_height": 168,
+        "for_color": "#b3172f",
+        "greeting_color": "#720b0b",
+        "name_color": "#111111",
     },
 }
 
@@ -88,7 +119,7 @@ def normalize_card_type(occasion: str) -> str:
     card_type = _OCCASION_ALIASES.get(key)
     if not card_type:
         raise PdfValidationError(
-            "occasion must be one of: gift, birthday, diwali "
+            "occasion must be one of: gift, birthday, diwali, christmas "
             f"(got {occasion!r})"
         )
     return card_type
@@ -166,6 +197,9 @@ def _print_layout(card_type: str) -> dict[str, float | str]:
     scale = min(_PAGE_CSS_WIDTH / src["width"], _PAGE_CSS_HEIGHT / src["height"])
     return {
         "greeting": src["greeting"],
+        "for_color": src.get("for_color", "#720b0b"),
+        "greeting_color": src.get("greeting_color", "#720b0b"),
+        "name_color": src.get("name_color", "#000000"),
         "scale": scale,
         "width": src["width"] * scale,
         "height": src["height"] * scale,
@@ -301,7 +335,7 @@ def build_card_html(card: dict[str, str]) -> str:
       font-weight: 400;
       letter-spacing: {layout["greeting_tracking"]:.2f}px;
       line-height: {layout["greeting_lh"]:.2f}px;
-      color: #720b0b;
+      color: {layout["greeting_color"]};
       white-space: nowrap;
     }}
     .card__body {{
@@ -322,7 +356,7 @@ def build_card_html(card: dict[str, str]) -> str:
       font-weight: 700;
       letter-spacing: {layout["for_tracking"]:.2f}px;
       line-height: {layout["for_lh"]:.2f}px;
-      color: #720b0b;
+      color: {layout["for_color"]};
       white-space: nowrap;
     }}
     .card__name {{
@@ -333,7 +367,7 @@ def build_card_html(card: dict[str, str]) -> str:
       font-weight: 700;
       letter-spacing: {layout["name_tracking"]:.2f}px;
       line-height: {layout["name_lh"]:.2f}px;
-      color: #000000;
+      color: {layout["name_color"]};
       white-space: nowrap;
     }}
     .card__message {{

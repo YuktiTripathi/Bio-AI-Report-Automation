@@ -8,12 +8,18 @@
   <h1 class="cd-figma__title">{{ page.title }}</h1>
   <img class="cd-figma__title-line" src="{{ assets.get('cd_title_line_' ~ page.detail_id, assets.cd_title_line) }}" alt="" aria-hidden="true" />
 
-  <article class="cd-figma__what">
+  <article
+    class="cd-figma__what"
+    style="top: {{ page.what_top }}px; height: {{ page.what_height }}px;"
+  >
     <h2 class="cd-figma__h2" data-slot="cancer.what_title">{{ page.what_title }}</h2>
     <p class="cd-figma__what-copy" data-slot="cancer.what_text">{{ page.what_text }}</p>
   </article>
 
-  <article class="cd-figma__insights">
+  <article
+    class="cd-figma__insights"
+    style="top: {{ page.insights_top }}px; height: {{ page.insights_height }}px;"
+  >
     <h2 class="cd-figma__h2" data-slot="cancer.insights_title">{{ page.insights_title }}</h2>
     <ul data-slot="cancer.insights">
       {% for item in page.insights %}
@@ -22,7 +28,10 @@
     </ul>
   </article>
 
-  <article class="cd-figma__influences">
+  <article
+    class="cd-figma__influences"
+    style="top: {{ page.influences_top }}px; height: {{ page.influences_height }}px;"
+  >
     <h2 class="cd-figma__h2" data-slot="cancer.influences_title">{{ page.influences_title }}</h2>
     <div class="cd-figma__chips" data-slot="cancer.influences">
       {% for chip in page.influences %}
@@ -31,7 +40,7 @@
     </div>
   </article>
 
-  <div class="cd-figma__follow-head">
+  <div class="cd-figma__follow-head" style="top: {{ page.follow_head_top }}px;">
     <span class="cd-figma__follow-icon" aria-hidden="true">
       <img class="cd-figma__follow-circle" src="{{ assets.cd_report_circle }}" alt="" />
       <img class="cd-figma__follow-clip" src="{{ assets.cd_report }}" alt="" width="29" height="29" />
@@ -39,7 +48,11 @@
     <h2 class="cd-figma__h2" data-slot="cancer.followup_title">{{ page.followup_title }}</h2>
   </div>
 
-  <div class="cd-figma__follow-grid" data-slot="cancer.followup">
+  <div
+    class="cd-figma__follow-grid"
+    data-slot="cancer.followup"
+    style="top: {{ page.follow_grid_top }}px;"
+  >
     {% for card in page.followup %}
     <article class="cd-figma__card cd-figma__card--{{ card.tone }}">
       <img

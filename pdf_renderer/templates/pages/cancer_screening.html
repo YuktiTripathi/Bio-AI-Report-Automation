@@ -16,14 +16,31 @@
   <article class="dcs-figma__snapshot">
     <div
       class="dcs-figma__donut"
-      style="--pct: {{ '%.2f'|format(vm.cancer_screening.donut_pct) }};"
       aria-label="{{ vm.cancer_screening.in_range }} of {{ vm.cancer_screening.total }} markers in range"
     >
-      <div class="dcs-figma__donut-hole">
-        <p class="dcs-figma__donut-num" data-slot="cancer.in_range">
-          {{ vm.cancer_screening.in_range }} / {{ vm.cancer_screening.total }}
-        </p>
-      </div>
+      {# High-res PNG ring (Figma 747:5975) — padded canvas so PDF never clips the arc flat #}
+      {% if vm.cancer_screening.donut_data_uri %}
+      <img
+        class="dcs-figma__donut-ring"
+        src="{{ vm.cancer_screening.donut_data_uri }}"
+        width="111"
+        height="111"
+        alt=""
+        aria-hidden="true"
+      />
+      {% else %}
+      <img
+        class="dcs-figma__donut-ring"
+        src="{{ assets.dcs_donut_track }}"
+        width="111"
+        height="111"
+        alt=""
+        aria-hidden="true"
+      />
+      {% endif %}
+      <p class="dcs-figma__donut-num" data-slot="cancer.in_range">
+        {{ vm.cancer_screening.in_range }}&nbsp;/&nbsp;{{ vm.cancer_screening.total }}
+      </p>
     </div>
     <span class="dcs-figma__snap-rule" aria-hidden="true"></span>
     <div class="dcs-figma__snap-copy">
@@ -69,12 +86,25 @@
         {% endif %}
         <span class="dcs-figma__bar-knob dcs-figma__bar-knob--{{ marker.status }}" style="left: calc({{ '%.1f'|format(marker.fill_pct) }}% - 7px);"></span>
       </div>
-      <p class="dcs-figma__card-value">{{ marker.value }}</p>
-      <p class="dcs-figma__card-ref">{{ marker.ref }}</p>
+      <div class="dcs-figma__card-meta">
+        <p class="dcs-figma__card-value">{{ marker.value }}</p>
+        <p class="dcs-figma__card-ref">{{ marker.ref }}</p>
+      </div>
     </article>
     {% endfor %}
+
+    {% if vm.cancer_screening.layout == 'female' %}
+    <article class="dcs-figma__insight dcs-figma__insight--grid">
+      <img class="dcs-figma__insight-icon" src="{{ assets.dcs_insight }}" alt="" width="29" height="29" />
+      <h3 class="dcs-figma__insight-title" data-slot="cancer.insight_title">{{ vm.cancer_screening.insight_title }}</h3>
+      <p class="dcs-figma__insight-copy" data-slot="cancer.insight">
+        {{ vm.cancer_screening.insight_lead }}{% if vm.cancer_screening.insight_emphasis %}<strong>{{ vm.cancer_screening.insight_emphasis }}</strong>{% endif %}{{ vm.cancer_screening.insight_tail }}
+      </p>
+    </article>
+    {% endif %}
   </div>
 
+  {% if vm.cancer_screening.layout != 'female' %}
   <article class="dcs-figma__insight">
     <img class="dcs-figma__insight-icon" src="{{ assets.dcs_insight }}" alt="" width="29" height="29" />
     <h3 class="dcs-figma__insight-title" data-slot="cancer.insight_title">{{ vm.cancer_screening.insight_title }}</h3>
@@ -82,6 +112,7 @@
       {{ vm.cancer_screening.insight_lead }}{% if vm.cancer_screening.insight_emphasis %}<strong>{{ vm.cancer_screening.insight_emphasis }}</strong>{% endif %}{{ vm.cancer_screening.insight_tail }}
     </p>
   </article>
+  {% endif %}
 
   <div class="dcs-figma__legend">
     <span><i class="dcs-figma__dot dcs-figma__dot--optimal"></i>Optimal</span>

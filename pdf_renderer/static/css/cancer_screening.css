@@ -76,6 +76,7 @@
   background: #ffffff;
   border: 1px solid #d0d0d0;
   border-radius: 12px;
+  overflow: visible;
 }
 
 .dcs-figma__donut {
@@ -84,30 +85,39 @@
   top: 18px;
   width: 111px;
   height: 111px;
-  border-radius: 50%;
-  background: conic-gradient(#063533 calc(var(--pct) * 1%), #ececec 0);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: visible;
 }
 
-.dcs-figma__donut-hole {
-  width: 87px;
-  height: 87px;
-  border-radius: 50%;
-  background: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.dcs-figma__donut-ring {
+  position: absolute;
+  inset: 0;
+  width: 111px;
+  height: 111px;
+  display: block;
+  object-fit: contain;
+  image-rendering: auto;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .dcs-figma__donut-num {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
   margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 26px;
   font-weight: 700;
   line-height: 20px;
   color: #063533;
+  text-align: center;
   white-space: nowrap;
+  z-index: 1;
+  letter-spacing: 0;
 }
 
 .dcs-figma__snap-rule {
@@ -149,20 +159,49 @@
   border-radius: 9px;
   display: flex;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 8px;
 }
 
 .dcs-figma__callout-left,
 .dcs-figma__callout-right {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .dcs-figma__callout-right {
+  align-items: center;
   text-align: center;
 }
 
 .dcs-figma__callout-name {
+  margin: 0;
+  font-family: "DM Serif Display", Georgia, serif;
+  font-style: italic;
+  font-size: 14px;
+  line-height: 16px;
+  color: #c6203b;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.dcs-figma__callout-marker {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 14px;
+  color: #063533;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dcs-figma__callout-value {
   margin: 0;
   font-family: "DM Serif Display", Georgia, serif;
   font-style: italic;
@@ -172,27 +211,12 @@
   white-space: nowrap;
 }
 
-.dcs-figma__callout-marker {
-  margin: 2px 0 0;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 14px;
-  color: #063533;
-}
-
-.dcs-figma__callout-value {
-  margin: 0;
-  font-family: "DM Serif Display", Georgia, serif;
-  font-style: italic;
-  font-size: 16px;
-  color: #c6203b;
-}
-
 .dcs-figma__callout-ref {
-  margin: 2px 0 0;
+  margin: 4px 0 0;
   font-size: 10.5px;
   line-height: 12px;
   color: #888888;
+  white-space: nowrap;
 }
 
 .dcs-figma__callout-rule {
@@ -212,16 +236,18 @@
   grid-template-columns: repeat(3, 153px);
   grid-template-rows: 144px 144px;
   gap: 32px 30px;
+  align-items: stretch;
 }
 
 .dcs-figma__card {
+  position: relative;
   box-sizing: border-box;
   width: 153px;
   height: 144px;
   background: #ffffff;
   border: 0.6px solid #d0d0d0;
   border-radius: 9px;
-  padding: 16px 16px 14px;
+  padding: 15px 16px 14px;
   display: flex;
   flex-direction: column;
 }
@@ -230,6 +256,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
+  flex-shrink: 0;
 }
 
 .dcs-figma__icon-wrap {
@@ -283,11 +311,16 @@
 
 .dcs-figma__card-name {
   margin: 0;
-  width: 67px;
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 10.5px;
   font-weight: 600;
   line-height: 11.7px;
   color: #063533;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .dcs-figma__bar {
@@ -297,6 +330,7 @@
   height: 13px;
   border-radius: 29px;
   background: #f1f1f1;
+  flex-shrink: 0;
 }
 
 .dcs-figma__bar--critical {
@@ -339,8 +373,16 @@
   background: #be203b;
 }
 
+.dcs-figma__card-meta {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .dcs-figma__card-value {
-  margin: 10px 0 0;
+  margin: 0;
   font-size: 10.5px;
   font-weight: 700;
   line-height: 12px;
@@ -348,7 +390,7 @@
 }
 
 .dcs-figma__card-ref {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 10.5px;
   line-height: 12px;
   color: #888888;
@@ -363,7 +405,15 @@
   height: 144px;
   background: #fcf4f5;
   border-radius: 9px;
-  padding: 16px 16px 14px;
+  padding: 14px 15px;
+}
+
+.dcs-figma__insight--grid {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 153px;
+  height: 144px;
 }
 
 .dcs-figma__insight-icon {
@@ -376,16 +426,16 @@
 }
 
 .dcs-figma__insight-title {
-  margin: 6px 0 0 35px;
+  margin: 4px 0 0 38px;
   font-size: 13.4px;
   font-weight: 600;
-  line-height: 12px;
+  line-height: 16px;
   color: #000000;
 }
 
 .dcs-figma__insight-copy {
-  margin: 22px 0 0;
-  font-size: 10px;
+  margin: 18px 0 0;
+  font-size: 9.9px;
   line-height: 14.6px;
   color: #6b7280;
 }
@@ -495,27 +545,57 @@
   object-fit: cover;
 }
 
+/* Male layout — 4 markers in one row + full-width insight */
 .dcs-figma--male .dcs-figma__grid {
-  grid-template-columns: repeat(4, 124px);
+  grid-template-columns: repeat(4, 120px);
   grid-template-rows: 144px;
-  gap: 8px;
+  gap: 13px;
+  width: 519px;
 }
 
 .dcs-figma--male .dcs-figma__card {
-  width: 124px;
-  padding: 16px 12px 14px;
+  width: 120px;
+  padding: 14px 12px 12px;
 }
 
 .dcs-figma--male .dcs-figma__card-head {
   gap: 7px;
+  min-height: 40px;
+  align-items: flex-start;
+}
+
+.dcs-figma--male .dcs-figma__icon-wrap {
+  width: 36px;
+  height: 36px;
+  margin-top: 2px;
+}
+
+.dcs-figma--male .dcs-figma__icon-bg {
+  width: 36px;
+  height: 36px;
+}
+
+.dcs-figma--male .dcs-figma__icon--afp,
+.dcs-figma--male .dcs-figma__icon--prostate,
+.dcs-figma--male .dcs-figma__icon--pancreatic {
+  width: 22px;
+  height: 22px;
+}
+
+.dcs-figma--male .dcs-figma__icon--colorectal {
+  width: 18px;
+  height: 18px;
 }
 
 .dcs-figma--male .dcs-figma__card-name {
-  width: 48px;
+  font-size: 10px;
+  line-height: 12px;
+  min-height: 24px;
 }
 
 .dcs-figma--male .dcs-figma__bar {
-  width: 88px;
+  width: 96px;
+  margin-top: 12px;
 }
 
 .dcs-figma--male .dcs-figma__legend {
@@ -523,16 +603,27 @@
 }
 
 .dcs-figma--male .dcs-figma__insight {
-  left: 42px;
+  left: 38px;
   top: 605px;
-  width: 516px;
-  height: 85px;
-  padding: 13px 16px 14px;
+  width: 519px;
+  height: 92px;
+  padding: 16px 18px 16px 16px;
+}
+
+.dcs-figma--male .dcs-figma__insight-icon {
+  left: 16px;
+  top: 18px;
+}
+
+.dcs-figma--male .dcs-figma__insight-title {
+  margin: 6px 0 0 42px;
 }
 
 .dcs-figma--male .dcs-figma__insight-copy {
-  margin: 18px 0 0;
-  width: 434px;
+  margin: 14px 0 0 0;
+  width: 470px;
+  font-size: 11px;
+  line-height: 16px;
 }
 
 body.preview-mode .dcs-figma {

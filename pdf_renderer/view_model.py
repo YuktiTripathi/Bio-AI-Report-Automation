@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import base64
+import io
+import math
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
@@ -277,6 +280,9 @@ class CancerScreeningVM:
     in_range: int = 0
     total: int = 0
     donut_pct: float = 0.0
+    donut_dash: float = 0.0
+    donut_gap: float = 0.0
+    donut_data_uri: str = ""
     highlight_name: str = ""
     highlight_marker: str = ""
     highlight_value: str = ""
@@ -311,6 +317,15 @@ class CancerDetailVM:
     influences: list[str] = field(default_factory=list)
     followup_title: str = "Recommended Follow-up"
     followup: list[CancerFollowupVM] = field(default_factory=list)
+    # Absolute layout (px) — sized from copy so boxes never clip text.
+    what_top: float = 72.0
+    what_height: float = 130.0
+    insights_top: float = 223.0
+    insights_height: float = 176.0
+    influences_top: float = 421.0
+    influences_height: float = 105.0
+    follow_head_top: float = 547.0
+    follow_grid_top: float = 612.0
 
 
 @dataclass
@@ -607,9 +622,19 @@ _IGE_BAND_MARKERS = {
 def _ige_band_and_marker(
     value: float | None, ref_high: float, explicit_band: str | None
 ) -> tuple[str, float]:
-    band = (explicit_band or "").strip().upper().replace("_", " ")
+    band = (explicit_band or "").strip().upper().replace("_", " ").replace("-", " ")
     if band in {"VERYHIGH"}:
         band = "VERY HIGH"
+    # Upstream labels that are not Figma band names — derive from value instead.
+    if band in {
+        "WITHIN REFERENCE",
+        "WITHIN THE REFERENCE RANGE",
+        "IN RANGE",
+        "NORMAL",
+        "REFERENCE",
+        "OPTIMAL",
+    }:
+        band = ""
     if band in _IGE_BAND_MARKERS:
         return band, _IGE_BAND_MARKERS[band]
     if value is None:
@@ -758,46 +783,77 @@ _DEFAULT_BREAKDOWN_INTRO = (
 _CATEGORY_ICON_ALIASES = {
     "drugs": "drugs",
     "drug": "drugs",
+    "medicines": "drugs",
+    "medicine": "drugs",
+    "allergy_drugs": "drugs",
     "pets": "pets",
     "pets/animals": "pets",
+    "pets / animals": "pets",
     "pets_animals": "pets",
     "animals": "pets",
+    "allergy_pets": "pets",
     "insects": "insects",
     "insect": "insects",
+    "allergy_insects": "insects",
     "non_veg": "non_veg",
     "non veg food": "non_veg",
     "non-veg": "non_veg",
     "nonveg": "non_veg",
+    "food (non-veg)": "non_veg",
+    "food (non veg)": "non_veg",
+    "allergy_non_veg": "non_veg",
     "dairy": "dairy",
     "dairy products": "dairy",
+    "allergy_dairy": "dairy",
+    "food (veg & dairy)": "dairy",
+    "food (veg and dairy)": "dairy",
+    "food_veg_dairy": "dairy",
+    "food veg dairy": "dairy",
     "moulds": "moulds",
     "molds": "moulds",
     "moulds & yeast": "moulds",
     "moulds and yeast": "moulds",
+    "allergy_moulds_yeast": "moulds",
+    "allergy_moulds": "moulds",
     "occupational": "occupational",
     "occupational material": "occupational",
+    "work and contact materials": "occupational",
+    "allergy_occupational": "occupational",
     "parasites": "parasites",
     "parasite": "parasites",
+    "allergy_parasites": "parasites",
     "grass": "grass",
     "grasses": "grass",
+    "allergy_grass": "grass",
     "weed_tree": "weed_tree",
     "weed & tree": "weed_tree",
     "weed and tree": "weed_tree",
+    "weed and tree pollen": "weed_tree",
     "weeds": "weed_tree",
+    "allergy_weed_tree": "weed_tree",
     "nuts": "nuts",
     "seed /nuts/ legumes": "nuts",
     "seed/nuts/legumes": "nuts",
     "seeds": "nuts",
     "legumes": "nuts",
+    "allergy_seeds_nuts_legumes": "nuts",
     "dust_mites": "dust_mites",
     "dust mites": "dust_mites",
     "dust mite": "dust_mites",
+    "dust & mites": "dust_mites",
+    "dust and mites": "dust_mites",
+    "allergy_dust_mites": "dust_mites",
     "vegetables": "vegetables",
     "vegetables & fruits": "vegetables",
     "vegetables and fruits": "vegetables",
     "fruits": "vegetables",
+    "allergy_veg": "vegetables",
     "spices": "spices",
     "spice": "spices",
+    "spices and herbs": "spices",
+    "allergy_spices": "spices",
+    "unlisted_laboratory_results": "vegetables",
+    "additional laboratory results": "vegetables",
 }
 
 _DEFAULT_NORMAL_CATEGORIES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
@@ -1100,14 +1156,136 @@ _DEFAULT_NORMAL_CATEGORIES: tuple[tuple[str, str, tuple[str, ...]], ...] = (
 
 _BREAKDOWN_FIRST_PAGE_SIZE = 8
 _BREAKDOWN_PAGE_NODES = ("747:5335", "747:5471")
+# Grid top 127 → footer 778 = 651px; keep a breathing margin so cards never kiss the footer.
+_BREAKDOWN_PAGE_CONTENT_PX = 620.0
+_BREAKDOWN_CARD_WIDTH_PX = 208.0  # inner text width after padding
+# padding 25.6 + gap 9.6 + single-line header ~20 ≈ 55; measured Chromium cards run ~9px taller.
+_BREAKDOWN_CARD_BASE_PX = 58.0
+_BREAKDOWN_CARD_LINE_PX = 14.56
+_BREAKDOWN_CARD_CHARS_PER_LINE = 34
+_BREAKDOWN_TITLE_CHARS_PER_LINE = 18
+_BREAKDOWN_GRID_GAP_PX = 20.0
+_BREAKDOWN_MAX_CARD_PX = 230.0
+
+
+def _normalize_category_token(token: str) -> str:
+    text = (token or "").strip().lower()
+    text = text.replace("&", " and ")
+    text = text.replace("/", " ")
+    text = text.replace("-", " ")
+    text = text.replace("_", " ")
+    return " ".join(text.split())
 
 
 def _category_icon_key(raw_id: str, name: str) -> str:
+    candidates: list[str] = []
     for token in (raw_id, name):
-        key = _CATEGORY_ICON_ALIASES.get((token or "").strip().lower())
+        raw = (token or "").strip().lower()
+        if not raw:
+            continue
+        candidates.append(raw)
+        candidates.append(_normalize_category_token(raw))
+        # Strip common MetSights prefixes: allergy_drugs → drugs
+        if raw.startswith("allergy_"):
+            candidates.append(raw[len("allergy_") :])
+            candidates.append(_normalize_category_token(raw[len("allergy_") :]))
+    for candidate in candidates:
+        key = _CATEGORY_ICON_ALIASES.get(candidate)
         if key:
             return key
+        # Fuzzy contains for titles like "Food (Non-Veg)"
+        for alias, icon in _CATEGORY_ICON_ALIASES.items():
+            if alias and alias in candidate:
+                return icon
     return "drugs"
+
+
+def _estimate_breakdown_card_height(items_text: str, title: str = "") -> float:
+    text = (items_text or "").strip()
+    title_len = len((title or "").strip())
+    title_extra = 0.0
+    if title_len > _BREAKDOWN_TITLE_CHARS_PER_LINE:
+        # Second clamped title line (CSS -webkit-line-clamp: 2).
+        title_extra = _BREAKDOWN_CARD_LINE_PX
+    if not text:
+        return _BREAKDOWN_CARD_BASE_PX + title_extra
+    # Approximate wrapped lines in the 250px card body (word-wrap ≈ fewer chars/line).
+    chars = max(len(text), 1)
+    lines = max(1, int((chars + _BREAKDOWN_CARD_CHARS_PER_LINE - 1) / _BREAKDOWN_CARD_CHARS_PER_LINE))
+    height = _BREAKDOWN_CARD_BASE_PX + title_extra + lines * _BREAKDOWN_CARD_LINE_PX
+    return min(height, _BREAKDOWN_MAX_CARD_PX)
+
+
+def _truncate_items_for_card(
+    items: list[str], *, title: str = "", max_height: float = _BREAKDOWN_MAX_CARD_PX
+) -> str:
+    if not items:
+        return ""
+    kept: list[str] = []
+    for item in items:
+        trial = ", ".join(kept + [item])
+        if _estimate_breakdown_card_height(trial, title) > max_height and kept:
+            return ", ".join(kept) + "…"
+        kept.append(item)
+    return ", ".join(kept)
+
+
+def _breakdown_page_height(row_heights: list[tuple[float, float]]) -> float:
+    total = 0.0
+    for index, (left_h, right_h) in enumerate(row_heights):
+        if index:
+            total += _BREAKDOWN_GRID_GAP_PX
+        total += max(left_h, right_h or left_h)
+    return total
+
+
+def _card_pack_height(cat: AllergyCategoryVM) -> float:
+    return _estimate_breakdown_card_height(cat.items_text, cat.name)
+
+
+def _pack_breakdown_pages(
+    categories: list[AllergyCategoryVM],
+) -> list[list[AllergyCategoryVM]]:
+    """Pack category cards into pages by estimated height (flex-wrap 2-column order)."""
+    if not categories:
+        return []
+    pages: list[list[AllergyCategoryVM]] = []
+    current: list[AllergyCategoryVM] = []
+    rows: list[tuple[float, float]] = []
+    index = 0
+    while index < len(categories):
+        cat = categories[index]
+        height = _card_pack_height(cat)
+        if len(current) % 2 == 0:
+            trial_rows = list(rows) + [(height, 0.0)]
+            trial_h = _breakdown_page_height(trial_rows)
+            if current and trial_h > _BREAKDOWN_PAGE_CONTENT_PX:
+                pages.append(current)
+                current = []
+                rows = []
+                continue
+            current.append(cat)
+            rows.append((height, 0.0))
+            index += 1
+            continue
+        left_h, _ = rows[-1]
+        trial_rows = list(rows[:-1]) + [(left_h, height)]
+        trial_h = _breakdown_page_height(trial_rows)
+        if trial_h > _BREAKDOWN_PAGE_CONTENT_PX:
+            left_cat = current.pop()
+            rows.pop()
+            if current:
+                pages.append(current)
+            current = [left_cat, cat]
+            rows = [(_card_pack_height(left_cat), height)]
+            index += 1
+            continue
+        current.append(cat)
+        rows[-1] = (left_h, height)
+        index += 1
+    if current:
+        pages.append(current)
+    return pages
 
 
 def _category_status_tone(status: str) -> str:
@@ -1150,7 +1328,7 @@ def _allergy_breakdown_pages_from_report(
                 name=row.name,
                 status=row.status or "Normal",
                 status_tone=_category_status_tone(row.status),
-                items_text=", ".join(row.items),
+                items_text=_truncate_items_for_card(list(row.items), title=row.name),
             )
         )
     if not categories:
@@ -1160,7 +1338,7 @@ def _allergy_breakdown_pages_from_report(
                 name=title,
                 status="Normal",
                 status_tone="normal",
-                items_text=", ".join(items),
+                items_text=_truncate_items_for_card(list(items), title=title),
             )
             for key, title, items in _DEFAULT_NORMAL_CATEGORIES
         ]
@@ -1168,10 +1346,13 @@ def _allergy_breakdown_pages_from_report(
         return []
     subtitle = (data.get("breakdown_subtitle") or "").strip() or _DEFAULT_BREAKDOWN_SUBTITLE
     intro = (data.get("breakdown_intro") or "").strip() or _DEFAULT_BREAKDOWN_INTRO
-    chunks = [
-        categories[:_BREAKDOWN_FIRST_PAGE_SIZE],
-        categories[_BREAKDOWN_FIRST_PAGE_SIZE:],
-    ]
+    chunks = _pack_breakdown_pages(categories)
+    if not chunks:
+        chunks = [
+            categories[:_BREAKDOWN_FIRST_PAGE_SIZE],
+            categories[_BREAKDOWN_FIRST_PAGE_SIZE:],
+        ]
+        chunks = [chunk for chunk in chunks if chunk]
     pages: list[AllergyBreakdownVM] = []
     for index, chunk in enumerate(chunks):
         if not chunk:
@@ -1276,10 +1457,33 @@ def _allergy_insights_from_report(
         else:
             continue
         insights.append(AllergyInsightItemVM(name=name, text=text))
+    # Prefer sensitivity-driven insights over hardcoded dust-mite defaults.
+    if not insights:
+        sensitivities = data.get("sensitivities") or data.get("items") or []
+        for item in sensitivities[:2]:
+            if isinstance(item, dict) and item.get("name"):
+                risk = str(item.get("risk") or "").strip()
+                category = str(item.get("category") or "").strip()
+                detail = risk or category or "elevated specific IgE"
+                insights.append(
+                    AllergyInsightItemVM(
+                        name=str(item["name"]),
+                        text=(
+                            f"Sensitivity detected ({detail}). Discuss exposure "
+                            "reduction and clinical correlation with your doctor."
+                        ),
+                    )
+                )
     if not insights:
         insights = [
-            AllergyInsightItemVM(name=name, text=text)
-            for name, text in _DEFAULT_INSIGHTS
+            AllergyInsightItemVM(
+                name="Panel summary",
+                text=(
+                    "No allergen-specific IgE above the laboratory threshold was "
+                    "reported. A negative panel does not rule out clinical allergy; "
+                    "correlate with symptoms and history."
+                ),
+            )
         ]
     raw_recos = data.get("recommendations") or data.get("actionable_recommendations") or []
     recommendations: list[AllergyRecoCardVM] = []
@@ -1292,27 +1496,64 @@ def _allergy_insights_from_report(
         else:
             continue
         recommendations.append(AllergyRecoCardVM(title=title, body=body))
-    if not recommendations:
+    has_sensitive_rows = bool(data.get("sensitivities") or data.get("items"))
+    if not recommendations and has_sensitive_rows:
         recommendations = [
             AllergyRecoCardVM(title=title, body=body)
             for title, body in _DEFAULT_RECOMMENDATIONS
+        ]
+    elif not recommendations:
+        recommendations = [
+            AllergyRecoCardVM(
+                title="Share with your clinician",
+                body=(
+                    "Bring this report to an allergist or your doctor if you have "
+                    "recurring symptoms. They can decide whether further testing "
+                    "or avoidance steps are useful."
+                ),
+            ),
+            AllergyRecoCardVM(
+                title="Track symptoms",
+                body=(
+                    "Note timing of rashes, wheeze, rhinitis, or gut symptoms "
+                    "against meals and environments to guide clinical review."
+                ),
+            ),
+            AllergyRecoCardVM(
+                title="Keep exposure records",
+                body=(
+                    "Even with no positives, document known triggers from history. "
+                    "Blood IgE is only one part of the allergy picture."
+                ),
+            ),
+            AllergyRecoCardVM(
+                title="Retest when advised",
+                body=(
+                    "Repeat testing is sometimes useful after treatment changes or "
+                    "new symptoms — follow your clinician's advice."
+                ),
+            ),
         ]
     raw_notes = data.get("interpretative_notes") or data.get("notes") or []
     notes: list[AllergyNoteVM] = []
     for item in raw_notes:
         if isinstance(item, AllergyNote):
             title, text = item.title, item.text
-        elif isinstance(item, dict) and item.get("title"):
-            title = str(item["title"])
+        elif isinstance(item, dict) and (item.get("title") or item.get("label")):
+            title = str(item.get("title") or item.get("label") or "")
             text = str(item.get("text") or item.get("body") or "")
         else:
             continue
+        if title and not title.endswith(":"):
+            title = f"{title}:"
         notes.append(AllergyNoteVM(title=title, text=text))
     if not notes:
         notes = [AllergyNoteVM(title=title, text=text) for title, text in _DEFAULT_NOTES]
-    reco_title = (
-        (data.get("recommendations_title") or "").strip() or _DEFAULT_RECO_TITLE
-    )
+    reco_title = (data.get("recommendations_title") or "").strip()
+    if not reco_title:
+        reco_title = (
+            _DEFAULT_RECO_TITLE if has_sensitive_rows else "Actionable Recommendations"
+        )
     return AllergyInsightsVM(
         page_no=page_no,
         insights=insights,
@@ -1428,6 +1669,71 @@ _DEFAULT_MALE_CANCER_MARKERS: tuple[dict[str, Any], ...] = (
     },
 )
 _CANCER_NODE_IDS = {"female": "747:5865", "male": "741:881"}
+
+
+def _cancer_donut_data_uri(pct: float) -> str:
+    """Rasterize Figma 747:5975 donut — PDF-safe (SVG stroke-dasharray can distort in print)."""
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return ""
+
+    pct = max(0.0, min(100.0, float(pct)))
+    # Figma: frame ~111.3, stroke 10.95, r 50.18. Render oversized with real padding
+    # so the outer arc never kisses the canvas (that clips → flat bottom + soft edges).
+    scale = 12.0
+    stroke = 10.95 * scale
+    radius = 50.18 * scale
+    r_outer = radius + stroke / 2.0
+    r_inner = radius - stroke / 2.0
+    pad = max(8.0, stroke * 0.35)  # breathing room for AA + round caps
+    size = int(math.ceil(2.0 * (r_outer + pad)))
+    if size % 2:
+        size += 1
+    cx = cy = size / 2.0
+    teal = (6, 53, 51, 255)
+    gray = (240, 240, 240, 255)
+    clear = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+
+    bbox_o = [cx - r_outer, cy - r_outer, cx + r_outer, cy + r_outer]
+    bbox_i = [cx - r_inner, cy - r_inner, cx + r_inner, cy + r_inner]
+    hole = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(hole).ellipse(bbox_i, fill=255)
+
+    # Gray track ring — ellipse (true circle), never polygon-approximated.
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ImageDraw.Draw(img).ellipse(bbox_o, fill=gray)
+    img.paste(clear, (0, 0), hole)
+
+    if pct > 0.05:
+        sweep = 360.0 * (pct / 100.0)
+        # Dense sampling avoids faceted arcs after PDF downscale.
+        steps = max(int(sweep * 8), 180)
+        outer_pts: list[tuple[float, float]] = []
+        inner_pts: list[tuple[float, float]] = []
+        for i in range(steps + 1):
+            deg = sweep * i / steps  # clockwise from 12 o'clock
+            theta = -math.pi / 2.0 + math.radians(deg)
+            cos_t, sin_t = math.cos(theta), math.sin(theta)
+            outer_pts.append((cx + r_outer * cos_t, cy + r_outer * sin_t))
+            inner_pts.append((cx + r_inner * cos_t, cy + r_inner * sin_t))
+        mask = Image.new("L", (size, size), 0)
+        md = ImageDraw.Draw(mask)
+        md.polygon(outer_pts + list(reversed(inner_pts)), fill=255)
+        # Round caps (Figma stroke-linecap: round)
+        cap_r = stroke / 2.0
+        for deg in (0.0, sweep):
+            theta = -math.pi / 2.0 + math.radians(deg)
+            x = cx + radius * math.cos(theta)
+            y = cy + radius * math.sin(theta)
+            md.ellipse([x - cap_r, y - cap_r, x + cap_r, y + cap_r], fill=255)
+        teal_layer = Image.new("RGBA", (size, size), teal)
+        img.paste(teal_layer, (0, 0), mask)
+        img.paste(clear, (0, 0), hole)
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
 
 
 def _cancer_payload_dict(section: CancerSection) -> dict[str, Any]:
@@ -1556,9 +1862,16 @@ def _cancer_screening_from_report(
     highlighted = next((m for m in markers if m.highlight), None)
     if highlighted is None and markers:
         highlighted = next((m for m in markers if m.status != "optimal"), markers[0])
-    in_range = sum(1 for m in markers if not m.highlight)
+    in_range = sum(1 for m in markers if m.status == "optimal")
+    if in_range == 0 and markers:
+        # Fall back when statuses are missing — treat non-highlighted as in-range.
+        in_range = sum(1 for m in markers if not m.highlight)
     total = len(markers)
     donut_pct = (in_range / total * 100.0) if total else 0.0
+    # SVG ring geometry (r=43.5 matches Figma 111px donut with ~12px stroke).
+    _donut_c = 2.0 * 3.141592653589793 * 43.5
+    donut_dash = _donut_c * (donut_pct / 100.0)
+    donut_gap = max(_donut_c - donut_dash, 0.0)
 
     default_emphasis = (highlighted.name if highlighted else "").strip()
     if variant == "male" and highlighted and highlighted.key == "colorectal":
@@ -1572,19 +1885,45 @@ def _cancer_screening_from_report(
         )
     lead, emphasis, tail = _split_insight(insight, default_emphasis)
 
+    snapshot_title = (data.get("snapshot_title") or "").strip()
+    if not snapshot_title or snapshot_title.lower() in {
+        "detailed cancer screening",
+        "cancer screening",
+        "cancer marker snapshot",
+    }:
+        snapshot_title = _DEFAULT_CANCER_SNAPSHOT_TITLE
+
+    highlight_marker = (highlighted.marker if highlighted else "").strip()
+    # Keep callout readable when lab names are long (e.g. CEA full name).
+    if len(highlight_marker) > 22:
+        upper = highlight_marker.upper()
+        if "CEA" in upper:
+            highlight_marker = "CEA"
+        elif "CA" in upper and "19" in upper:
+            highlight_marker = "CA-19.9"
+        elif "AFP" in upper:
+            highlight_marker = "AFP"
+        elif "PSA" in upper:
+            highlight_marker = "PSA"
+        elif "CA" in upper and "15" in upper:
+            highlight_marker = "CA 15.3"
+        else:
+            highlight_marker = highlight_marker[:20].rstrip() + "…"
+
     return CancerScreeningVM(
         page_no=page_no,
         node_id=_CANCER_NODE_IDS.get(variant, "747:5865"),
         layout=variant,
         what_is_cancer=(data.get("what_is_cancer") or "").strip() or _DEFAULT_CANCER_WHAT,
-        snapshot_title=(
-            (data.get("snapshot_title") or "").strip() or _DEFAULT_CANCER_SNAPSHOT_TITLE
-        ),
+        snapshot_title=snapshot_title,
         in_range=in_range,
         total=total,
         donut_pct=donut_pct,
+        donut_dash=donut_dash,
+        donut_gap=donut_gap,
+        donut_data_uri=_cancer_donut_data_uri(donut_pct),
         highlight_name=highlighted.name if highlighted else "",
-        highlight_marker=highlighted.marker if highlighted else "",
+        highlight_marker=highlight_marker,
         highlight_value=highlighted.value if highlighted else "",
         highlight_ref=highlighted.ref if highlighted else "",
         insight_title=(
@@ -2067,6 +2406,126 @@ def _followup_icon_key(card_id: str, title: str, icon: str) -> str:
     return "oncology"
 
 
+def _cd_wrap_lines(text: str, chars_per_line: float) -> int:
+    """Approximate CSS word-wrap line count for 12px body copy."""
+    words = (text or "").split()
+    if not words:
+        return 1
+    lines = 1
+    current = 0.0
+    for word in words:
+        width = float(len(word))
+        needed = width if current <= 0 else width + 1.0
+        if current > 0 and current + needed > chars_per_line:
+            lines += 1
+            current = width
+        else:
+            current += needed
+    return max(1, lines)
+
+
+def _pack_cancer_detail_layout(
+    *,
+    what_text: str,
+    insights: list[str],
+    influences: list[str],
+) -> dict[str, float]:
+    """Stack what / insights / influences / follow-up with content-fit heights.
+
+    Sizes boxes from copy (little empty padding), then compresses only spare
+    slack so Recommended Follow-up never overlaps the influences card or footer.
+    """
+    gap = 14.0
+    what_top = 72.0
+    # Inter 12px ≈ 6.2–6.5px/char. Match measured PDF wrap (avoid oversized empty boxes).
+    what_lines = _cd_wrap_lines(what_text, 78.0)
+    what_content = 16 + 12 + 20 + 8 + what_lines * 20 + 8
+    what_height = max(108.0, float(what_content))
+
+    insight_lines = sum(_cd_wrap_lines(item, 78.0) for item in insights) or 1
+    insights_content = 16 + 12 + 20 + 8 + insight_lines * 20 + 12
+    insights_height = max(118.0, float(insights_content))
+
+    # Chip pad 14*2 + 12px Inter bold ≈ 7.0px/char; inner width ~474.
+    inner = 474.0
+    rows = 1
+    row_w = 0.0
+    for chip in influences or [""]:
+        chip_w = 28.0 + max(len(chip), 1) * 7.0
+        if row_w > 0 and row_w + 12.0 + chip_w > inner:
+            rows += 1
+            row_w = chip_w
+        else:
+            row_w += (12.0 if row_w > 0 else 0.0) + chip_w
+    chip_h = 32.0
+    influences_content = 14 + 14 + 20 + 12 + rows * chip_h + max(0, rows - 1) * 10 + 8
+    influences_height = max(96.0, float(influences_content))
+
+    head_gap = 16.0
+    # Follow icon is 48px tall — grid must clear it (48 + ~10 gap).
+    head_to_grid = 60.0
+    card_h = 135.0
+    footer_limit = 842.0 - 64.0 - 10.0  # keep a clear gap above footer
+
+    def _restack() -> tuple[float, float, float, float]:
+        insights_top = what_top + what_height + gap
+        influences_top = insights_top + insights_height + gap
+        follow_head_top = influences_top + influences_height + head_gap
+        follow_grid_top = follow_head_top + head_to_grid
+        return insights_top, influences_top, follow_head_top, follow_grid_top
+
+    insights_top, influences_top, follow_head_top, follow_grid_top = _restack()
+
+    # Compress spare padding only — never drop below content mins, never overlap.
+    for _ in range(32):
+        overflow = (follow_grid_top + card_h) - footer_limit
+        if overflow <= 0:
+            break
+        if what_height > what_content:
+            what_height -= min(overflow, what_height - what_content)
+        elif insights_height > insights_content:
+            insights_height -= min(overflow, insights_height - insights_content)
+        elif influences_height > influences_content:
+            influences_height -= min(overflow, influences_height - influences_content)
+        elif gap > 10.0:
+            gap = max(10.0, gap - min(overflow, 2.0))
+        elif head_gap > 10.0:
+            head_gap = max(10.0, head_gap - min(overflow, 2.0))
+        elif head_to_grid > 56.0:
+            head_to_grid = max(56.0, head_to_grid - min(overflow, 2.0))
+        elif card_h > 128.0:
+            card_h = max(128.0, card_h - min(overflow, 2.0))
+        else:
+            break
+        insights_top, influences_top, follow_head_top, follow_grid_top = _restack()
+
+    # Hard guarantee: follow-up starts below influences and ends above footer.
+    min_follow_head = influences_top + influences_height + 10.0
+    min_head_to_grid = 56.0
+    if follow_head_top < min_follow_head:
+        follow_head_top = min_follow_head
+        follow_grid_top = follow_head_top + max(head_to_grid, min_head_to_grid)
+    if follow_grid_top + card_h > footer_limit:
+        follow_grid_top = footer_limit - card_h
+        # Keep icon clear of cards; prefer pulling the whole block up together.
+        if follow_grid_top - follow_head_top < min_head_to_grid:
+            follow_head_top = follow_grid_top - min_head_to_grid
+        if follow_head_top < min_follow_head:
+            follow_head_top = min_follow_head
+            follow_grid_top = follow_head_top + min_head_to_grid
+
+    return {
+        "what_top": what_top,
+        "what_height": what_height,
+        "insights_top": insights_top,
+        "insights_height": insights_height,
+        "influences_top": influences_top,
+        "influences_height": influences_height,
+        "follow_head_top": follow_head_top,
+        "follow_grid_top": follow_grid_top,
+    }
+
+
 def _cancer_details_from_report(
     report: BioReport, *, variant: str, first_page_no: int
 ) -> list[CancerDetailVM]:
@@ -2156,6 +2615,14 @@ def _cancer_details_from_report(
                 )
                 for i, card in enumerate(catalog["followup"])
             ]
+        what_text = (item.what_text or "").strip() or str(catalog["what_text"])
+        insights = list(item.insights) or list(catalog["insights"])
+        influences = list(item.influences) or list(catalog["influences"])
+        layout = _pack_cancer_detail_layout(
+            what_text=what_text,
+            insights=[str(x) for x in insights],
+            influences=[str(x) for x in influences],
+        )
         pages.append(
             CancerDetailVM(
                 page_no=first_page_no + index,
@@ -2168,16 +2635,17 @@ def _cancer_details_from_report(
                 detail_id=detail_id,
                 title=(item.title or "").strip() or str(catalog["title"]),
                 what_title=(item.what_title or "").strip() or str(catalog["what_title"]),
-                what_text=(item.what_text or "").strip() or str(catalog["what_text"]),
+                what_text=what_text,
                 insights_title=(item.insights_title or "").strip()
                 or str(catalog["insights_title"]),
-                insights=list(item.insights) or list(catalog["insights"]),
+                insights=insights,
                 influences_title=(item.influences_title or "").strip()
                 or str(catalog["influences_title"]),
-                influences=list(item.influences) or list(catalog["influences"]),
+                influences=influences,
                 followup_title=(item.followup_title or "").strip()
                 or str(catalog["followup_title"]),
                 followup=followup,
+                **layout,
             )
         )
     return pages

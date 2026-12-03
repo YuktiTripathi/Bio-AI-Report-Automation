@@ -66,11 +66,13 @@
   left: 38px;
   top: 127px;
   width: 520px;
+  max-height: 635px; /* footer starts ~778; keep cards clear of it */
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   align-content: flex-start;
   gap: 20px;
+  overflow: hidden;
 }
 
 .ab-figma__card {
@@ -91,6 +93,7 @@
   align-items: center;
   gap: 6.4px;
   width: 100%;
+  min-width: 0;
 }
 
 .ab-figma__icon {
@@ -103,11 +106,18 @@
 
 .ab-figma__card-title {
   margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
   font-size: 12px;
   font-weight: 700;
   line-height: 14.4px;
   color: #063533;
-  white-space: nowrap;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .ab-figma__badge {

@@ -22,13 +22,28 @@
       </p>
     </div>
     <div class="ao-figma__gauge" aria-label="IgE {{ vm.allergy.ige_band }}">
-      <div class="ao-figma__gauge-track"></div>
+      <img
+        class="ao-figma__gauge-track"
+        src="{{ assets.ao_ige_gauge }}"
+        alt=""
+        width="496"
+        height="12"
+        aria-hidden="true"
+      />
       <span class="ao-figma__gauge-tick ao-figma__gauge-tick--0"></span>
       <span class="ao-figma__gauge-tick ao-figma__gauge-tick--1"></span>
       <span class="ao-figma__gauge-tick ao-figma__gauge-tick--2"></span>
       <span class="ao-figma__gauge-tick ao-figma__gauge-tick--3"></span>
       <span class="ao-figma__gauge-tick ao-figma__gauge-tick--4"></span>
-      <span class="ao-figma__gauge-marker" style="left: {{ '%.2f'|format(vm.allergy.marker_left) }}px;"></span>
+      <img
+        class="ao-figma__gauge-marker"
+        src="{{ assets.ao_ige_marker }}"
+        alt=""
+        width="23"
+        height="27"
+        style="left: {{ '%.2f'|format(vm.allergy.marker_left) }}px;"
+        aria-hidden="true"
+      />
       <div class="ao-figma__gauge-labels">
         <span class="ao-figma__gl ao-figma__gl--low">LOW</span>
         <span class="ao-figma__gl ao-figma__gl--mod">MODERATE</span>
@@ -73,6 +88,7 @@
         <span class="ao-figma__th ao-figma__th--num">Ref range (IU/mL)</span>
         <span class="ao-figma__th ao-figma__th--num">Risk</span>
       </div>
+      {% if vm.allergy.rows %}
       {% for row in vm.allergy.rows %}
       <div class="ao-figma__tr">
         <span class="ao-figma__td ao-figma__td--name">
@@ -86,6 +102,11 @@
         </span>
       </div>
       {% endfor %}
+      {% else %}
+      <div class="ao-figma__tr ao-figma__tr--empty">
+        <span class="ao-figma__td ao-figma__td--empty">No sensitivities detected above the reference threshold.</span>
+      </div>
+      {% endif %}
     </div>
   </section>
 

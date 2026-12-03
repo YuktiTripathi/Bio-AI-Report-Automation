@@ -40,6 +40,9 @@ def test_validate_card_payload_normalizes_occasion():
         ("bday", "birthday"),
         ("diwali", "diwali"),
         ("deepavali", "diwali"),
+        ("christmas", "christmas"),
+        ("Xmas", "christmas"),
+        ("Merry Christmas", "christmas"),
     ],
 )
 def test_normalize_card_type(occasion: str, expected: str):
@@ -108,3 +111,21 @@ def test_accepts_name_sender_pdf_aliases():
     assert card["receiver_name"] == "Nigel Bedre"
     assert card["sender_name"] == "Pratheek Nunes"
     assert card["card_type"] == "gift"
+
+
+def test_christmas_card_html_uses_local_background():
+    card = validate_card_payload(
+        {
+            **SAMPLE,
+            "occasion": "christmas",
+            "message": "For many more Christmases together.",
+        }
+    )
+    assert card["card_type"] == "christmas"
+    assert card["title"] == "Merry Christmas"
+    html = build_card_html(card)
+    assert "MERRY CHRISTMAS" in html
+    assert "christmas.png" in html
+    assert "#b3172f" in html
+    assert "FOR SISTER" in html
+    assert "For many more Christmases together." in html

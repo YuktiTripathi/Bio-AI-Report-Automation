@@ -50,16 +50,16 @@
   left: 38px;
   top: 72px;
   width: 518px;
-  height: 130px;
+  height: 130px; /* overridden by content-fit inline style */
   box-sizing: border-box;
   background: #ffffff;
   border: 1px solid #d0d0d0;
   border-radius: 12px;
-  padding: 18px 17px 16px;
+  padding: 16px 17px 12px;
 }
 
 .cd-figma__what-copy {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   font-size: 12px;
   font-weight: 400;
   line-height: 20px;
@@ -71,23 +71,25 @@
   left: 38px;
   top: 223px;
   width: 518px;
-  height: 176px;
+  height: 176px; /* overridden by content-fit inline style */
   box-sizing: border-box;
   background: #ffffff;
   border: 1px solid #d0d0d0;
   border-radius: 12px;
-  padding: 18px 22px 16px 20px;
+  padding: 16px 22px 12px 20px;
 }
 
 .cd-figma__insights ul {
-  margin: 10px 0 0;
-  padding-left: 18px;
+  margin: 8px 0 0;
+  padding: 0 0 2px 18px;
 }
 
 .cd-figma__insights li {
   font-size: 12px;
   line-height: 20px;
   color: #6b7280;
+  margin: 0;
+  padding: 0;
 }
 
 .cd-figma__influences {
@@ -95,12 +97,12 @@
   left: 37px;
   top: 421px;
   width: 518px;
-  height: 105px;
+  height: 105px; /* overridden by content-fit inline style */
   box-sizing: border-box;
   background: #ffffff;
   border: 1px solid #d0d0d0;
   border-radius: 12px;
-  padding: 16px 22px 16px 22px;
+  padding: 14px 22px 14px 22px;
 }
 
 .cd-figma__chips {
@@ -108,7 +110,7 @@
   flex-wrap: nowrap;
   align-items: center;
   gap: 12px;
-  margin-top: 16px;
+  margin-top: 12px;
 }
 
 .cd-figma__chip {
@@ -118,12 +120,14 @@
   background: #e5f3f6;
   border: 1px solid #063533;
   border-radius: 24px;
-  padding: 8px 12px;
+  padding: 8px 14px;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
   color: #063533;
   white-space: nowrap;
+  flex: 0 0 auto;
+  max-width: none;
 }
 
 .cd-figma__follow-head {
@@ -175,7 +179,7 @@
   width: 99px;
   height: 135px;
   border-radius: 9px;
-  padding: 22px 8px 10px;
+  padding: 14px 7px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -197,20 +201,20 @@
 }
 
 .cd-figma__card-title {
-  margin: 8px 0 0;
-  font-size: 11.6px;
+  margin: 6px 0 0;
+  font-size: 11.2px;
   font-weight: 600;
-  line-height: 16.3px;
+  line-height: 14.5px;
   color: #063533;
 }
 
 .cd-figma__card-body {
   margin: 4px 0 0;
-  font-size: 8.7px;
+  font-size: 8.5px;
   font-weight: 400;
-  line-height: 11.6px;
+  line-height: 11px;
   color: #063533;
-  width: 80px;
+  width: 84px;
 }
 
 .cd-figma__footer {
@@ -274,16 +278,10 @@
   width: 196px;
 }
 
-.cd-figma--pancreatic .cd-figma__insights {
-  height: 142px;
-}
-
-.cd-figma--pancreatic .cd-figma__influences {
-  top: 385px;
-  height: 144px;
-}
-
-.cd-figma--pancreatic .cd-figma__chips {
+.cd-figma--pancreatic .cd-figma__chips,
+.cd-figma--colorectal .cd-figma__chips,
+.cd-figma--prostate .cd-figma__chips,
+.cd-figma--afp .cd-figma__chips {
   flex-wrap: wrap;
 }
 
@@ -292,50 +290,9 @@
   width: 205px;
 }
 
-.cd-figma--colorectal .cd-figma__insights {
-  top: 218px;
-  height: 152px;
-}
-
-.cd-figma--colorectal .cd-figma__influences {
-  top: 387px;
-  height: 144px;
-}
-
-.cd-figma--colorectal .cd-figma__chips {
-  flex-wrap: wrap;
-}
-
-.cd-figma--prostate .cd-figma__insights {
-  height: 141px;
-}
-
-.cd-figma--prostate .cd-figma__influences {
-  top: 385px;
-  height: 145px;
-}
-
-.cd-figma--prostate .cd-figma__chips {
-  flex-wrap: wrap;
-}
-
 .cd-figma--afp .cd-figma__title-line {
   left: 430px;
   width: 127px;
-}
-
-.cd-figma--afp .cd-figma__insights {
-  top: 215px;
-  height: 159px;
-}
-
-.cd-figma--afp .cd-figma__influences {
-  top: 387px;
-  height: 144px;
-}
-
-.cd-figma--afp .cd-figma__chips {
-  flex-wrap: wrap;
 }
 
 body.preview-mode .cd-figma {
