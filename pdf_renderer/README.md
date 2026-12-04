@@ -35,6 +35,12 @@ curl -X POST https://bio-ai-reports.supershyft.com/api/reports/regenerate \
   -H "Content-Type: application/json" \
   --data-binary @report_with_slug.json
 
+# Same regenerate, but response body is the PDF
+curl -X POST https://bio-ai-reports.supershyft.com/api/reports/pdf/regenerate \
+  -H "Content-Type: application/json" \
+  --data-binary @report_with_slug.json \
+  -o report.pdf
+
 # Fetch stored PDF again later
 # GET https://bio-ai-reports.supershyft.com/r/{slug}
 ```

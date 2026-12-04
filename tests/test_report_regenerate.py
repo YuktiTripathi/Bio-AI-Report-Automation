@@ -27,6 +27,7 @@ USER1 = ROOT / "test_engine" / "output_report_user1.json"
 FAKE_PDF = b"%PDF-1.4 test"
 RESPONSE_KEYS = {"slug", "url", "record_id", "patient", "variant", "note"}
 REPORT_PDF_PATH = "/api/reports/pdf"
+REPORT_PDF_REGENERATE_PATH = "/api/reports/pdf/regenerate"
 REPORT_PDF_HEADERS = {
     "X-Report-Slug",
     "X-Report-Url",
@@ -125,6 +126,8 @@ def test_reports_pdf_endpoint_is_registered():
 
     assert REPORT_PDF_PATH in rls._CORS_POST_PATHS
     assert REPORT_PDF_PATH in rls._REPORT_PDF_POST_PATHS
+    assert REPORT_PDF_REGENERATE_PATH in rls._CORS_POST_PATHS
+    assert rls._REPORT_PDF_REGENERATE_PATH == REPORT_PDF_REGENERATE_PATH
     assert hasattr(rls.ReportLinkHandler, "_pdf_response")
     assert REPORT_PDF_HEADERS == {
         "X-Report-Slug",

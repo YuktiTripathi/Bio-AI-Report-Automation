@@ -18,6 +18,7 @@ API:
     POST /api/reports              JSON body → { slug, url, record_id, patient, variant }
     POST /api/reports/pdf          JSON body → application/pdf (also stored; slug/url in headers)
     POST /api/reports/regenerate   slug + BioReport JSON → { slug, url, ... } (overwrites slug)
+    POST /api/reports/pdf/regenerate  slug + BioReport JSON → application/pdf (overwrites slug)
     POST /api/cards                greeting-card JSON → { slug, url, card_type, receiver, sender }
     POST /api/cards/regenerate     slug + greeting-card JSON → same url, overwrites slug
     GET  /r/{slug}             PDF (reports) or PNG (greeting cards), inline
@@ -92,11 +93,13 @@ _CORS_POST_PATHS = frozenset({
     "/api/reports",
     "/api/reports/pdf",
     "/api/reports/regenerate",
+    "/api/reports/pdf/regenerate",
     "/api/cards",
     "/api/cards/regenerate",
 })
 _CARD_POST_PATHS = frozenset({"/api/cards", "/api/cards/regenerate"})
 _REPORT_PDF_POST_PATHS = frozenset({"/api/reports/pdf"})
+_REPORT_PDF_REGENERATE_PATH = "/api/reports/pdf/regenerate"
 
 
 def _cors_origin(request_origin: str | None) -> str | None:
@@ -245,7 +248,7 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
                     body = _register_card(payload)
                 return self._json(200, body)
 
-            if path == "/api/reports/regenerate":
+            if path in {"/api/reports/regenerate", _REPORT_PDF_REGENERATE_PATH}:
                 raw_slug = payload.pop("slug", None)
                 if not isinstance(raw_slug, str) or not raw_slug.strip():
                     raise ValueError("slug is required for regenerate")
@@ -253,8 +256,10 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
                 if not slug:
                     raise ValueError("slug is required for regenerate")
                 archive_report_if_exists(slug)
-                _pdf_bytes, body = _register_report(payload, slug=slug)
-                return self._json(200, body)
+                pdf_bytes, meta = _register_report(payload, slug=slug)
+                if path == _REPORT_PDF_REGENERATE_PATH:
+                    return self._pdf_response(pdf_bytes, meta)
+                return self._json(200, meta)
 
             if path in _REPORT_PDF_POST_PATHS:
                 pdf_bytes, meta = _register_report(payload)
@@ -283,6 +288,7 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
   <li><code>POST {PUBLIC_BASE}/api/reports</code> — BioReport JSON → <code>{{ slug, url, ... }}</code></li>
   <li><code>POST {PUBLIC_BASE}/api/reports/pdf</code> — BioReport JSON → <code>application/pdf</code> (headers: <code>X-Report-Slug</code>, <code>X-Report-Url</code>)</li>
   <li><code>POST {PUBLIC_BASE}/api/reports/regenerate</code> — slug + BioReport JSON → same link JSON</li>
+  <li><code>POST {PUBLIC_BASE}/api/reports/pdf/regenerate</code> — slug + BioReport JSON → <code>application/pdf</code></li>
   <li><code>POST {PUBLIC_BASE}/api/cards</code> — greeting-card JSON → <code>url</code></li>
   <li><code>POST {PUBLIC_BASE}/api/cards/regenerate</code> — slug + greeting-card JSON → same <code>url</code></li>
   <li>CORS origin: <code>https://api.supershyft.com</code></li>
