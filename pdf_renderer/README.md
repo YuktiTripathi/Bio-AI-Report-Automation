@@ -16,19 +16,26 @@ upstream backend sends complete BioReport JSON; this package:
 ## Permanent link API
 
 ```bash
-# Register (JSON from request payload → PDF once → permanent URL)
+# Register → JSON link { slug, url, … }
 # CORS: https://api.supershyft.com
 curl -X POST https://bio-ai-reports.supershyft.com/api/reports \
   -H "Content-Type: application/json" \
   -H "Origin: https://api.supershyft.com" \
   --data-binary @report.json
 
+# Same render + store, but response body is the PDF
+curl -X POST https://bio-ai-reports.supershyft.com/api/reports/pdf \
+  -H "Content-Type: application/json" \
+  --data-binary @report.json \
+  -o report.pdf
+# Headers include X-Report-Slug / X-Report-Url
+
 # Regenerate at an existing slug (archives prior JSON/PDF, same permanent URL)
 curl -X POST https://bio-ai-reports.supershyft.com/api/reports/regenerate \
   -H "Content-Type: application/json" \
   --data-binary @report_with_slug.json
 
-# Fetch stored PDF
+# Fetch stored PDF again later
 # GET https://bio-ai-reports.supershyft.com/r/{slug}
 ```
 

@@ -26,6 +26,14 @@ ROOT = Path(__file__).resolve().parents[1]
 USER1 = ROOT / "test_engine" / "output_report_user1.json"
 FAKE_PDF = b"%PDF-1.4 test"
 RESPONSE_KEYS = {"slug", "url", "record_id", "patient", "variant", "note"}
+REPORT_PDF_PATH = "/api/reports/pdf"
+REPORT_PDF_HEADERS = {
+    "X-Report-Slug",
+    "X-Report-Url",
+    "X-Report-Record-Id",
+    "X-Report-Patient",
+    "X-Report-Variant",
+}
 
 
 @pytest.fixture
@@ -109,6 +117,21 @@ def test_regenerate_response_keys():
         "patient",
         "variant",
         "note",
+    }
+
+
+def test_reports_pdf_endpoint_is_registered():
+    from test_engine import report_link_server as rls
+
+    assert REPORT_PDF_PATH in rls._CORS_POST_PATHS
+    assert REPORT_PDF_PATH in rls._REPORT_PDF_POST_PATHS
+    assert hasattr(rls.ReportLinkHandler, "_pdf_response")
+    assert REPORT_PDF_HEADERS == {
+        "X-Report-Slug",
+        "X-Report-Url",
+        "X-Report-Record-Id",
+        "X-Report-Patient",
+        "X-Report-Variant",
     }
 
 

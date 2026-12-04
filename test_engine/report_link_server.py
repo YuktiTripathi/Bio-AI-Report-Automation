@@ -15,8 +15,9 @@ Usage (from repo root):
     PYTHONPATH=. python test_engine/report_link_server.py
 
 API:
-    POST /api/reports              JSON body (payload) → { slug, url, record_id, patient, variant }
-    POST /api/reports/regenerate   JSON body with slug + BioReport → same response, overwrites slug
+    POST /api/reports              JSON body → { slug, url, record_id, patient, variant }
+    POST /api/reports/pdf          JSON body → application/pdf (also stored; slug/url in headers)
+    POST /api/reports/regenerate   slug + BioReport JSON → { slug, url, ... } (overwrites slug)
     POST /api/cards                greeting-card JSON → { slug, url, card_type, receiver, sender }
     POST /api/cards/regenerate     slug + greeting-card JSON → same url, overwrites slug
     GET  /r/{slug}             PDF (reports) or PNG (greeting cards), inline
@@ -89,11 +90,13 @@ _CORS_ORIGINS = tuple(
 _SLUG_RE = re.compile(r"^/r/([A-Za-z0-9._-]+)/?$")
 _CORS_POST_PATHS = frozenset({
     "/api/reports",
+    "/api/reports/pdf",
     "/api/reports/regenerate",
     "/api/cards",
     "/api/cards/regenerate",
 })
 _CARD_POST_PATHS = frozenset({"/api/cards", "/api/cards/regenerate"})
+_REPORT_PDF_POST_PATHS = frozenset({"/api/reports/pdf"})
 
 
 def _cors_origin(request_origin: str | None) -> str | None:
@@ -122,15 +125,17 @@ def _patient_bits(payload: dict) -> tuple[str, str]:
     return name, variant
 
 
-def _register_report(payload: dict, *, slug: str | None = None) -> dict:
-    """Validate BioReport JSON, render PDF, persist, and return API response body."""
+def _register_report(
+    payload: dict, *, slug: str | None = None
+) -> tuple[bytes, dict[str, str | None]]:
+    """Validate BioReport JSON, render PDF, persist, return (pdf_bytes, meta)."""
     report = BioReport.model_validate(payload)
     internal_id = extract_internal_record_id(payload)
     public_slug = save_report_json(payload, slug=slug)
     pdf_bytes = PdfRenderService().render_pdf(report)
     save_report_pdf(public_slug, pdf_bytes)
     name, variant = _patient_bits(payload)
-    return {
+    meta: dict[str, str | None] = {
         "slug": public_slug,
         "url": _public_url(public_slug),
         "record_id": internal_id,
@@ -141,6 +146,7 @@ def _register_report(payload: dict, *, slug: str | None = None) -> dict:
             "public path uses slug only (not record_id)."
         ),
     }
+    return pdf_bytes, meta
 
 
 def _register_card(payload: dict, *, slug: str | None = None) -> dict:
@@ -176,6 +182,11 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
         self.send_header(
             "Access-Control-Allow-Headers",
             "Content-Type, Authorization, Accept",
+        )
+        self.send_header(
+            "Access-Control-Expose-Headers",
+            "Content-Disposition, X-Report-Slug, X-Report-Url, "
+            "X-Report-Record-Id, X-Report-Patient, X-Report-Variant",
         )
         self.send_header("Access-Control-Max-Age", "86400")
 
@@ -232,7 +243,9 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
                     body = _register_card(payload, slug=slug)
                 else:
                     body = _register_card(payload)
-            elif path == "/api/reports/regenerate":
+                return self._json(200, body)
+
+            if path == "/api/reports/regenerate":
                 raw_slug = payload.pop("slug", None)
                 if not isinstance(raw_slug, str) or not raw_slug.strip():
                     raise ValueError("slug is required for regenerate")
@@ -240,10 +253,14 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
                 if not slug:
                     raise ValueError("slug is required for regenerate")
                 archive_report_if_exists(slug)
-                body = _register_report(payload, slug=slug)
-            else:
-                body = _register_report(payload)
+                _pdf_bytes, body = _register_report(payload, slug=slug)
+                return self._json(200, body)
 
+            if path in _REPORT_PDF_POST_PATHS:
+                pdf_bytes, meta = _register_report(payload)
+                return self._pdf_response(pdf_bytes, meta)
+
+            _pdf_bytes, body = _register_report(payload)
             return self._json(200, body)
         except (json.JSONDecodeError, ValueError, PdfValidationError) as exc:
             return self._text(400, str(exc))
@@ -261,15 +278,16 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
   li{{margin:8px 0}}
 </style></head><body>
 <h1>Bio-AI + greeting-card links</h1>
-<p>Register once: we store the PDF and return a permanent secret link.</p>
+<p>Register once: we store the PDF. Choose link JSON or direct PDF bytes.</p>
 <ul>
-  <li><code>POST {PUBLIC_BASE}/api/reports</code> — BioReport JSON payload → <code>url</code></li>
-  <li><code>POST {PUBLIC_BASE}/api/reports/regenerate</code> — slug + BioReport JSON → same <code>url</code></li>
+  <li><code>POST {PUBLIC_BASE}/api/reports</code> — BioReport JSON → <code>{{ slug, url, ... }}</code></li>
+  <li><code>POST {PUBLIC_BASE}/api/reports/pdf</code> — BioReport JSON → <code>application/pdf</code> (headers: <code>X-Report-Slug</code>, <code>X-Report-Url</code>)</li>
+  <li><code>POST {PUBLIC_BASE}/api/reports/regenerate</code> — slug + BioReport JSON → same link JSON</li>
   <li><code>POST {PUBLIC_BASE}/api/cards</code> — greeting-card JSON → <code>url</code></li>
   <li><code>POST {PUBLIC_BASE}/api/cards/regenerate</code> — slug + greeting-card JSON → same <code>url</code></li>
   <li>CORS origin: <code>https://api.supershyft.com</code></li>
   <li><code>GET {PUBLIC_BASE}/r/&lt;slug&gt;</code> — view stored PDF (reports) or PNG (cards)</li>
-  <li><code>GET …/r/&lt;slug&gt;?dl=1</code> — force download</li>
+  <li><code>GET .../r/&lt;slug&gt;?dl=1</code> — force download</li>
 </ul>
 </body></html>"""
         data = html.encode("utf-8")
@@ -334,6 +352,30 @@ class ReportLinkHandler(BaseHTTPRequestHandler):
         )
         self.send_header("Content-Length", str(len(pdf_bytes)))
         self.send_header("Cache-Control", "private, max-age=86400")
+        self.end_headers()
+        self.wfile.write(pdf_bytes)
+
+    def _pdf_response(self, pdf_bytes: bytes, meta: dict[str, str | None]) -> None:
+        filename = _safe_filename(meta.get("patient") or "report")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/pdf")
+        self.send_header(
+            "Content-Disposition",
+            f'inline; filename="{filename}"; filename*=UTF-8\'\'{quote(filename)}',
+        )
+        self.send_header("Content-Length", str(len(pdf_bytes)))
+        self.send_header("Cache-Control", "private, no-store")
+        if meta.get("slug"):
+            self.send_header("X-Report-Slug", str(meta["slug"]))
+        if meta.get("url"):
+            self.send_header("X-Report-Url", str(meta["url"]))
+        if meta.get("record_id"):
+            self.send_header("X-Report-Record-Id", str(meta["record_id"]))
+        if meta.get("patient"):
+            self.send_header("X-Report-Patient", str(meta["patient"]))
+        if meta.get("variant"):
+            self.send_header("X-Report-Variant", str(meta["variant"]))
+        self._set_cors_headers()
         self.end_headers()
         self.wfile.write(pdf_bytes)
 
