@@ -43,6 +43,10 @@ def test_validate_card_payload_normalizes_occasion():
         ("christmas", "christmas"),
         ("Xmas", "christmas"),
         ("Merry Christmas", "christmas"),
+        ("newyear", "newyear"),
+        ("New Year", "newyear"),
+        ("happy new year", "newyear"),
+        ("NYE", "newyear"),
     ],
 )
 def test_normalize_card_type(occasion: str, expected: str):
@@ -129,3 +133,29 @@ def test_christmas_card_html_uses_local_background():
     assert "#b3172f" in html
     assert "FOR SISTER" in html
     assert "For many more Christmases together." in html
+
+
+def test_newyear_card_html_uses_local_background():
+    card = validate_card_payload(
+        {
+            **SAMPLE,
+            "occasion": "new year",
+            "relation": "Mom",
+            "receiver_name": "Their name",
+            "sender_name": "Your name",
+            "message": "Write your message",
+        }
+    )
+    assert card["card_type"] == "newyear"
+    assert card["title"] == "Happy New Year"
+    html = build_card_html(card)
+    assert "FOR MOM" in html
+    assert "Their name" in html
+    assert "Write your message" in html
+    assert "Your name" in html
+    assert "newyear.png" in html
+    assert "logo_ring.svg" in html
+    assert "HAPPY NEW YEAR" not in html
+    assert "card--newyear" in html
+    assert "figma.com" not in html
+    assert "white-space: pre-wrap" in html
